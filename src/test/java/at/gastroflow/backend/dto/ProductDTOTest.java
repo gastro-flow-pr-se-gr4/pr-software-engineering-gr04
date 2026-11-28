@@ -17,7 +17,8 @@ public class ProductDTOTest {
                 "Pizza",
                 new BigDecimal("5.00"),
                 "Pizza Margherita",
-                true
+                true,
+                "Speisen"
         );
 
         assertTrue(product.isAvailable());
@@ -30,7 +31,8 @@ public class ProductDTOTest {
                 "Pizza",
                 new BigDecimal("5.00"),
                 "Pizza Margherita",
-                false
+                false,
+                "Speisen"
         );
 
         assertFalse(product.isAvailable());

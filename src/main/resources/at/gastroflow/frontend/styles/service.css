@@ -146,22 +146,23 @@
 }
 
 .product-tile {
-    -fx-background-color: #edf0f4;
-    -fx-background-radius: 9;
+    -fx-background-color: white;
+    -fx-background-radius: 10;
     -fx-border-color: #d8dfe8;
-    -fx-border-radius: 9;
-    -fx-padding: 18;
-    -fx-pref-width: 153;
-    -fx-min-height: 115;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 12;
+    -fx-alignment: CENTER_LEFT;
     -fx-cursor: hand;
 }
 
 .product-tile:hover {
-    -fx-background-color: #dce7f5;
+    -fx-background-color: #eef4fc;
+    -fx-border-color: #315f9f;
 }
 
 .product-name {
-    -fx-font-size: 16px;
+    -fx-font-size: 15px;
     -fx-font-weight: bold;
     -fx-text-fill: #10243c;
 }
@@ -177,6 +178,12 @@
     -fx-font-size: 15px;
     -fx-text-alignment: center;
     -fx-border-width: 2;
+}
+
+.product-price {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #315f9f;
 }
 
 /* Raumplan */
@@ -370,4 +377,25 @@
 
 .separator *.line {
     -fx-border-color: #d8dfe8;
+}
+
+/* Produktkategorien */
+
+.product-category {
+    -fx-background-color: #edf0f4;
+    -fx-text-fill: #62758d;
+    -fx-background-radius: 8;
+    -fx-padding: 10 18;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.product-category:hover {
+    -fx-background-color: #dce7f5;
+}
+
+.product-category.product-category-active {
+    -fx-background-color: #315f9f;
+    -fx-text-fill: white;
 }

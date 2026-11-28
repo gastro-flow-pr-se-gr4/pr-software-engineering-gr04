@@ -17,11 +17,13 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Alert;
 import java.math.BigDecimal;
+import javafx.scene.control.ComboBox;
 
 public class MenuView {
 
     private final VBox content = new VBox(24);
     private String search = "";
+    private String selectedCategory = "Alle Produkte";
     private final ProductClient productClient = new ProductClient();
 
     public Node build() {
@@ -60,12 +62,11 @@ public class MenuView {
 
         VBox list = new VBox(4);
 
-        list.getChildren().add(
-                categoryRow("Alle Produkte")
-        );
-
-        list.getChildren().add(
-                Ui.muted("Kategorien noch nicht verfügbar.")
+        list.getChildren().addAll(
+                categoryRow("Alle Produkte"),
+                categoryRow("Speisen"),
+                categoryRow("Getränke"),
+                categoryRow("Desserts")
         );
 
         VBox panel = Ui.panel("Kategorien", list);
@@ -80,17 +81,19 @@ public class MenuView {
 
         Label name = Ui.growCell(text);
 
-        Label countLabel = new Label("–");
-        countLabel.getStyleClass().add("muted");
-
-        HBox row = new HBox(8, name, countLabel);
+        HBox row = new HBox(8, name);
 
         row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("category-row");
 
-        row.getStyleClass().addAll(
-                "category-row",
-                "category-active"
-        );
+        if (selectedCategory.equals(text)) {
+            row.getStyleClass().add("category-active");
+        }
+
+        row.setOnMouseClicked(event -> {
+            selectedCategory = text;
+            render();
+        });
 
         return row;
     }
@@ -126,7 +129,7 @@ public class MenuView {
         top.setAlignment(Pos.CENTER_LEFT);
 
         VBox panel = Ui.panel(
-                "Alle Produkte",
+                selectedCategory,
 
                 top,
 
@@ -157,6 +160,11 @@ public class MenuView {
             List<ProductDTO> products = productClient.getAllProducts();
 
             for (ProductDTO product : products) {
+
+                if (!selectedCategory.equals("Alle Produkte")
+                        && !selectedCategory.equals(product.getCategory())) {
+                    continue;
+                }
 
                 if (!product.getName().toLowerCase().contains(search.toLowerCase())) {
                     continue;
@@ -193,13 +201,13 @@ public class MenuView {
                 rows.getChildren().add(row);
             }
 
-            if (products.isEmpty()) {
+            if (rows.getChildren().isEmpty()) {
                 rows.getChildren().add(
                         Ui.muted("Keine Produkte vorhanden.")
                 );
             }
 
-        } catch (IOException | InterruptedException e) {
+        } catch (Exception e) {
             rows.getChildren().add(
                     Ui.muted("Produkte konnten nicht geladen werden.")
             );
@@ -215,6 +223,16 @@ public class MenuView {
         TextField priceField = new TextField();
         TextField descriptionField = new TextField();
 
+        ComboBox<String> categoryBox = new ComboBox<>();
+
+        categoryBox.getItems().addAll(
+                "Speisen",
+                "Getränke",
+                "Desserts"
+        );
+
+        categoryBox.setValue("Speisen");
+
         CheckBox availableBox = new CheckBox("Verfügbar");
         availableBox.setSelected(true);
 
@@ -227,6 +245,8 @@ public class MenuView {
                 priceField,
                 new Label("Beschreibung"),
                 descriptionField,
+                new Label("Kategorie"),
+                categoryBox,
                 availableBox
         );
 
@@ -247,14 +267,21 @@ public class MenuView {
 
                 String description = descriptionField.getText();
                 boolean available = availableBox.isSelected();
+                String category = categoryBox.getValue();
 
                 ProductDTO product = new ProductDTO(
-                        null, name, price, description, available
+                        null,
+                        name,
+                        price,
+                        description,
+                        available,
+                        category
                 );
 
                 productClient.saveProduct(product);
 
                 search = "";
+                selectedCategory = category;
                 render();
 
             } catch (NumberFormatException e) {
@@ -279,6 +306,16 @@ public class MenuView {
         TextField priceField = new TextField(product.getPrice().toString());
         TextField descriptionField = new TextField(product.getDescription());
 
+        ComboBox<String> categoryBox = new ComboBox<>();
+
+        categoryBox.getItems().addAll(
+                "Speisen",
+                "Getränke",
+                "Desserts"
+        );
+
+        categoryBox.setValue(product.getCategory());
+
         CheckBox availableBox = new CheckBox("Verfügbar");
         availableBox.setSelected(product.isAvailable());
 
@@ -291,6 +328,8 @@ public class MenuView {
                 priceField,
                 new Label("Beschreibung"),
                 descriptionField,
+                new Label("Kategorie"),
+                categoryBox,
                 availableBox
         );
 
@@ -311,9 +350,15 @@ public class MenuView {
 
                 String description = descriptionField.getText();
                 boolean available = availableBox.isSelected();
+                String category = categoryBox.getValue();
 
                 ProductDTO updatedProduct = new ProductDTO(
-                        product.getId(), name, price, description, available
+                        product.getId(),
+                        name,
+                        price,
+                        description,
+                        available,
+                        category
                 );
 
                 productClient.updateProduct(updatedProduct);
@@ -355,4 +400,6 @@ public class MenuView {
             }
         }
     }
+
+
 }

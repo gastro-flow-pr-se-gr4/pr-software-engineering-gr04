@@ -2,6 +2,7 @@ package at.gastroflow.backend.api;
 
 import at.gastroflow.backend.dao.CourseDAO;
 import at.gastroflow.backend.dao.OrderDAO;
+import at.gastroflow.backend.dao.ProductDAO;
 import at.gastroflow.backend.dto.BillDTO;
 import at.gastroflow.backend.dto.CreateOrderRequest;
 import at.gastroflow.backend.dto.OrderDTO;
@@ -76,6 +77,10 @@ public class ApiServer {
             synchronized (this) {
                 if (!tablesReady) {
                     schema.createTables();
+
+                    ProductDAO productDAO = new ProductDAO();
+                    productDAO.createTables();
+
                     tablesReady = true;
                 }
             }
@@ -171,7 +176,8 @@ public class ApiServer {
                         dto.getName(),
                         dto.getPrice(),
                         dto.getDescription(),
-                        dto.isAvailable()
+                        dto.isAvailable(),
+                        dto.getCategory()
                 );
 
                 productService.saveProduct(product);
@@ -209,7 +215,8 @@ public class ApiServer {
                         dto.getName(),
                         dto.getPrice(),
                         dto.getDescription(),
-                        dto.isAvailable()
+                        dto.isAvailable(),
+                        dto.getCategory()
                 );
 
                 productService.updateProduct(product);
