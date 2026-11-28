@@ -12,6 +12,11 @@ import at.gastroflow.frontend.api.ProductClient;
 import at.gastroflow.backend.dto.ProductDTO;
 import java.util.List;
 import java.io.IOException;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Alert;
+import java.math.BigDecimal;
 
 public class MenuView {
 
@@ -32,7 +37,7 @@ public class MenuView {
 
         Button productButton = new Button("+ Produkt");
         productButton.getStyleClass().add("primary-button");
-        productButton.setDisable(true);
+        productButton.setOnAction(event -> addProduct());
 
         HBox layout = new HBox(
                 20,
@@ -152,6 +157,7 @@ public class MenuView {
             List<ProductDTO> products = productClient.getAllProducts();
 
             for (ProductDTO product : products) {
+
                 if (!product.getName().toLowerCase().contains(search.toLowerCase())) {
                     continue;
                 }
@@ -164,14 +170,22 @@ public class MenuView {
                     status = "Nein";
                 }
 
-                HBox row = new HBox(
-                        8,
+                Button editButton = new Button("Bearbeiten");
+                editButton.getStyleClass().add("secondary-button");
+                editButton.setOnAction(event -> editProduct(product));
+
+                Button deleteButton = new Button("Löschen");
+                deleteButton.getStyleClass().add("secondary-button");
+                deleteButton.setOnAction(event -> deleteProduct(product));
+
+                HBox row = new HBox(8,
                         Ui.cell("", 48),
                         Ui.growCell(product.getName()),
                         Ui.cell(product.getPrice() + " €", 72),
                         Ui.cell("–", 82),
                         Ui.cell(status, 70),
-                        Ui.cell("", 170)
+                        editButton,
+                        deleteButton
                 );
 
                 row.setAlignment(Pos.CENTER_LEFT);
@@ -189,6 +203,156 @@ public class MenuView {
             rows.getChildren().add(
                     Ui.muted("Produkte konnten nicht geladen werden.")
             );
+        }
+    }
+
+    private void addProduct() {
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Neues Produkt");
+
+        TextField nameField = new TextField();
+        TextField priceField = new TextField();
+        TextField descriptionField = new TextField();
+
+        CheckBox availableBox = new CheckBox("Verfügbar");
+        availableBox.setSelected(true);
+
+        VBox fields = new VBox(10);
+
+        fields.getChildren().addAll(
+                new Label("Produktname"),
+                nameField,
+                new Label("Preis"),
+                priceField,
+                new Label("Beschreibung"),
+                descriptionField,
+                availableBox
+        );
+
+        dialog.getDialogPane().setContent(fields);
+
+        dialog.getDialogPane().getButtonTypes().addAll(
+                ButtonType.OK,
+                ButtonType.CANCEL
+        );
+
+        if (dialog.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+
+            try {
+                String name = nameField.getText();
+
+                BigDecimal price = new BigDecimal(
+                        priceField.getText().replace(",", "."));
+
+                String description = descriptionField.getText();
+                boolean available = availableBox.isSelected();
+
+                ProductDTO product = new ProductDTO(
+                        null, name, price, description, available
+                );
+
+                productClient.saveProduct(product);
+
+                search = "";
+                render();
+
+            } catch (NumberFormatException e) {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setContentText("Bitte einen gültigen Preis eingeben!");
+                alert.showAndWait();
+
+            } catch (Exception e) {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setContentText(e.getMessage());
+                alert.showAndWait();
+            }
+        }
+    }
+
+    private void editProduct(ProductDTO product) {
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Produkt bearbeiten");
+
+        TextField nameField = new TextField(product.getName());
+        TextField priceField = new TextField(product.getPrice().toString());
+        TextField descriptionField = new TextField(product.getDescription());
+
+        CheckBox availableBox = new CheckBox("Verfügbar");
+        availableBox.setSelected(product.isAvailable());
+
+        VBox fields = new VBox(10);
+
+        fields.getChildren().addAll(
+                new Label("Produktname"),
+                nameField,
+                new Label("Preis"),
+                priceField,
+                new Label("Beschreibung"),
+                descriptionField,
+                availableBox
+        );
+
+        dialog.getDialogPane().setContent(fields);
+
+        dialog.getDialogPane().getButtonTypes().addAll(
+                ButtonType.OK,
+                ButtonType.CANCEL
+        );
+
+        if (dialog.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+
+            try {
+                String name = nameField.getText();
+
+                BigDecimal price = new BigDecimal(
+                        priceField.getText().replace(",", "."));
+
+                String description = descriptionField.getText();
+                boolean available = availableBox.isSelected();
+
+                ProductDTO updatedProduct = new ProductDTO(
+                        product.getId(), name, price, description, available
+                );
+
+                productClient.updateProduct(updatedProduct);
+
+                render();
+
+            } catch (NumberFormatException e) {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setContentText("Bitte einen gültigen Preis eingeben!");
+                alert.showAndWait();
+
+            } catch (Exception e) {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setContentText(e.getMessage());
+                alert.showAndWait();
+            }
+        }
+    }
+
+    private void deleteProduct(ProductDTO product) {
+
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+
+        confirmation.setTitle("Produkt löschen");
+        confirmation.setHeaderText("Produkt wirklich löschen?");
+        confirmation.setContentText(product.getName());
+
+        if (confirmation.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+
+            try {
+                productClient.deleteProduct(product.getId());
+
+                render();
+
+            } catch (Exception e) {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setContentText(e.getMessage());
+                alert.showAndWait();
+            }
         }
     }
 }
