@@ -171,4 +171,47 @@ public class ProductServiceTest {
             productService.saveProduct(product);
         });
     }
+
+    @Test
+    public void testZeroPrice() {
+        ProductService productService = new ProductService();
+        Product product = new Product(
+                "Wasser",
+                new BigDecimal("0.00"),
+                "Leitungswasser",
+                true,
+                "Getränke"
+        );
+
+        assertDoesNotThrow(() -> productService.checkProduct(product));
+    }
+
+    @Test
+    public void testDrinkCategory() {
+        ProductService productService = new ProductService();
+        Product product = new Product(
+                "Cola",
+                new BigDecimal("3.50"),
+                "Getränk",
+                true,
+                "Getränke"
+        );
+
+        assertDoesNotThrow(() -> productService.checkProduct(product));
+    }
+
+    @Test
+    public void testDessertCategory() {
+        ProductService productService = new ProductService();
+
+        Product product = new Product(
+                "Tiramisu",
+                new BigDecimal("5.90"),
+                "Dessert",
+                true,
+                "Desserts"
+        );
+
+        assertDoesNotThrow(() -> productService.checkProduct(product));
+    }
 }
