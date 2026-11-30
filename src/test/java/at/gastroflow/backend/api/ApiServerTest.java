@@ -4,8 +4,6 @@ import at.gastroflow.backend.dto.CreateOrderRequest;
 import at.gastroflow.backend.dto.OrderDTO;
 import at.gastroflow.backend.dto.OrderItemDTO;
 import at.gastroflow.backend.model.OrderStatus;
-import at.gastroflow.backend.service.InMemoryOrderDAO;
-import at.gastroflow.backend.service.InMemoryCourseDAO;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

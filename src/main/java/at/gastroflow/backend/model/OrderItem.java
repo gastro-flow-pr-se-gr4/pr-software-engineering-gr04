@@ -5,26 +5,29 @@ import java.util.UUID;
 
 public class OrderItem extends BaseEntity {
 
+    private final UUID productId;
     private final String productName;
     private final String category;
-    private final BigDecimal unitPrice;
+    private final BigDecimal price;
     private final int quantity;
     private final String note;
 
-    public OrderItem(String productName, String category, BigDecimal unitPrice, int quantity, String note) {
+    public OrderItem(UUID productId, String productName, String category, BigDecimal price, int quantity, String note) {
         super();
+        this.productId = productId;
         this.productName = productName;
-        this.category = category == null ? "" : category;
-        this.unitPrice = unitPrice;
+        this.category = category;
+        this.price = price;
         this.quantity = quantity;
-        this.note = note == null ? "" : note;
+        this.note = note;
     }
 
-    public OrderItem(UUID id, String productName, String category, BigDecimal unitPrice, int quantity, String note) {
+    public OrderItem(UUID id, UUID productId, String productName, String category, BigDecimal price, int quantity, String note) {
         super(id);
+        this.productId = productId;
         this.productName = productName;
-        this.category = category == null ? "" : category;
-        this.unitPrice = unitPrice;
+        this.category = category;
+        this.price = price;
         this.quantity = quantity;
         this.note = note == null ? "" : note;
     }
@@ -37,8 +40,8 @@ public class OrderItem extends BaseEntity {
         return category;
     }
 
-    public BigDecimal getUnitPrice() {
-        return unitPrice;
+    public BigDecimal getPrice() {
+        return price;
     }
 
     public int getQuantity() {
@@ -49,7 +52,7 @@ public class OrderItem extends BaseEntity {
         return note;
     }
 
-    public BigDecimal getTotal() {
-        return unitPrice.multiply(BigDecimal.valueOf(quantity));
+    public UUID getProductId() {
+        return productId;
     }
 }

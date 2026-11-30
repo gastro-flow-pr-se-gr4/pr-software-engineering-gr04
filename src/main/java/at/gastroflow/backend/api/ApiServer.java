@@ -10,7 +10,6 @@ import at.gastroflow.backend.model.Order;
 import at.gastroflow.backend.model.Course;
 import at.gastroflow.backend.model.OrderStatus;
 import at.gastroflow.backend.service.CourseService;
-import at.gastroflow.backend.service.KitchenService;
 import at.gastroflow.backend.service.OrderService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -46,7 +45,6 @@ public class ApiServer {
     private static final Pattern KITCHEN_ACTION = Pattern.compile("/api/kitchen/(\\d+)/(next|ready|close)");
 
     private final OrderService orderService;
-    private final KitchenService kitchenService;
     private final CourseService courseService;
     private final OrderDAO schema;
     private final OrderMapper mapper = new OrderMapper();
@@ -60,7 +58,6 @@ public class ApiServer {
     public ApiServer(OrderDAO orderDAO, CourseDAO courseDAO) {
         this.courseService = new CourseService(courseDAO);
         this.orderService = new OrderService(orderDAO, courseService);
-        this.kitchenService = new KitchenService(orderService);
         this.schema = orderDAO;
     }
 
