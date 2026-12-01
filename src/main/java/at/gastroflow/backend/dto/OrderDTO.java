@@ -20,6 +20,9 @@ public class OrderDTO {
     private List<OrderItemDTO> items;
     private BigDecimal total;
 
+    public OrderDTO() {
+    }
+
     public OrderDTO(UUID id, int number, int tableNumber, String waiter,
                     LocalDateTime createdAt, int guests, OrderStatus status,
                     LocalDateTime paidAt, List<OrderItemDTO> items,

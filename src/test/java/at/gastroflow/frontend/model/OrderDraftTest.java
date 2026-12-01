@@ -1,30 +1,30 @@
-
 package at.gastroflow.frontend.model;
 
-import at.gastroflow.backend.model.Product;
+import at.gastroflow.backend.dto.ProductDTO;
+import at.gastroflow.backend.dto.OrderDTO;
+import at.gastroflow.backend.model.OrderStatus;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 class OrderDraftTest {
 
     private OrderDraft draft;
-    private Product burger;
-    private Product cola;
+    private ProductDTO burger;
+    private ProductDTO cola;
 
     @BeforeEach
     void setUp() {
 
         draft = new OrderDraft(1);
 
-        burger = new Product(
+        burger = new ProductDTO(
+                UUID.randomUUID(),
                 "Classic Burger",
                 new BigDecimal("12.90"),
                 "Burger",
@@ -32,7 +32,8 @@ class OrderDraftTest {
                 "Speisen"
         );
 
-        cola = new Product(
+        cola = new ProductDTO(
+                UUID.randomUUID(),
                 "Cola",
                 new BigDecimal("3.50"),
                 "Getränk",
@@ -95,19 +96,19 @@ class OrderDraftTest {
         draft.increase(line);
         draft.add(cola);
 
-        double expected =
-                2 * burger.getPrice().doubleValue()
-                        + cola.getPrice().doubleValue();
-
-        assertEquals(expected, draft.getTotal(), 0.001);
+        assertEquals(
+                new BigDecimal("29.30"),
+                draft.getTotal()
+        );
 
         assertEquals(3, draft.getItemCount());
     }
 
     @Test
-    void totalIsRoundedToCents() {
+    void totalIsCalculatedExactly() {
 
-        Product cheap = new Product(
+        ProductDTO cheap = new ProductDTO(
+                UUID.randomUUID(),
                 "Test",
                 new BigDecimal("0.10"),
                 "Testprodukt",
@@ -120,13 +121,16 @@ class OrderDraftTest {
         draft.increase(line);
         draft.increase(line);
 
-        assertEquals(0.3, draft.getTotal());
+        assertEquals(
+                new BigDecimal("0.30"),
+                draft.getTotal()
+        );
     }
 
     @Test
     void emptyDraftCostsNothing() {
 
-        assertEquals(0, draft.getTotal());
+        assertEquals(BigDecimal.ZERO, draft.getTotal());
         assertTrue(draft.isEmpty());
     }
 
@@ -161,14 +165,46 @@ class OrderDraftTest {
     }
 
     @Test
-    void creatingOrderRequestIsCurrentlyDisabled() {
+    void creatingOrderRequest() {
 
         draft.add(burger);
         draft.add(cola);
 
-        assertThrows(
-                UnsupportedOperationException.class,
-                () -> draft.toRequest("Service")
+        OrderDTO order = draft.toRequest("Service", 2);
+
+        assertEquals(draft.getId(), order.getId());
+        assertEquals(1, order.getTableNumber());
+        assertEquals("Service", order.getWaiter());
+        assertEquals(2, order.getGuests());
+        assertEquals(OrderStatus.NEU, order.getStatus());
+        assertEquals(2, order.getItems().size());
+
+        assertEquals(
+                new BigDecimal("16.40"),
+                order.getTotal()
         );
+    }
+
+    @Test
+    void orderCanBeMarkedAsSent() {
+
+        assertFalse(draft.isSent());
+
+        draft.markSent();
+
+        assertTrue(draft.isSent());
+    }
+
+    @Test
+    void clearingDraftRemovesAllProducts() {
+
+        draft.add(burger);
+        draft.add(cola);
+
+        draft.clear();
+
+        assertTrue(draft.isEmpty());
+        assertEquals(0, draft.getItemCount());
+        assertEquals(BigDecimal.ZERO, draft.getTotal());
     }
 }

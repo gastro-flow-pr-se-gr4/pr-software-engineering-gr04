@@ -5,6 +5,10 @@ import at.gastroflow.backend.dao.OrderDAO;
 import at.gastroflow.backend.dto.OrderDTO;
 import at.gastroflow.backend.model.OrderStatus;
 
+import at.gastroflow.backend.controller.ProductController;
+import at.gastroflow.backend.dao.ProductDAO;
+import at.gastroflow.backend.dto.ProductDTO;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpExchange;
@@ -25,12 +29,21 @@ public class ApiServer {
 
     private final OrderController orderController = new OrderController();
     private final OrderDAO orderDAO = new OrderDAO();
+    private final ProductController productController = new ProductController();
+    private final ProductDAO productDAO = new ProductDAO();
 
     private HttpServer server;
 
     public int start(int port) throws IOException {
         try {
             orderDAO.createTables();
+        } catch (SQLException e) {
+            throw new IOException("Datenbankfehler!", e);
+        }
+
+        try {
+            orderDAO.createTables();
+            productDAO.createTables();
         } catch (SQLException e) {
             throw new IOException("Datenbankfehler!", e);
         }
@@ -70,6 +83,10 @@ public class ApiServer {
 
             } else if (path.equals("/api/orders") || path.startsWith("/api/orders/")) {
                 handleOrders(exchange, method, path);
+
+            } else if (path.equals("/api/products") || path.startsWith("/api/products/")) {
+                handleProducts(exchange, method, path);
+
             } else {
                 error(exchange, 404, "Adresse nicht gefunden!");
             }
@@ -160,6 +177,52 @@ public class ApiServer {
 
             } else {
                 error(exchange, 404, "Aktion nicht gefunden!");
+            }
+
+        } else {
+            error(exchange, 404, "Adresse nicht gefunden!");
+        }
+    }
+
+    private void handleProducts(HttpExchange exchange, String method,
+                                String path)
+            throws IOException, SQLException {
+
+        String[] parts = path.split("/");
+
+        if (parts.length == 3) {
+
+            if (method.equals("GET")) {
+                send(exchange, 200, productController.getAllProducts());
+
+            } else if (method.equals("POST")) {
+                ProductDTO dto = read(exchange, ProductDTO.class);
+
+                send(exchange, 201, productController.createProduct(dto));
+
+            } else {
+                error(exchange, 405, "Methode nicht erlaubt!");
+            }
+
+        } else if (parts.length == 4) {
+
+            UUID id = UUID.fromString(parts[3]);
+
+            if (method.equals("GET")) {
+                send(exchange, 200, productController.getProduct(id));
+
+            } else if (method.equals("PUT")) {
+                ProductDTO dto = read(exchange, ProductDTO.class);
+
+                send(exchange, 200, productController.updateProduct(id, dto));
+
+            } else if (method.equals("DELETE")) {
+                productController.deleteProduct(id);
+
+                send(exchange, 200, Map.of("message", "Produkt gelöscht!"));
+
+            } else {
+                error(exchange, 405, "Methode nicht erlaubt!");
             }
 
         } else {

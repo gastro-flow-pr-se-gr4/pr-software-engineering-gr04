@@ -1,13 +1,15 @@
 package at.gastroflow.frontend.model;
 
-import at.gastroflow.backend.dto.CreateOrderRequest;
-import at.gastroflow.backend.model.Product;
+import at.gastroflow.backend.dto.OrderDTO;
+import at.gastroflow.backend.dto.OrderItemDTO;
+import at.gastroflow.backend.dto.ProductDTO;
+import at.gastroflow.backend.model.OrderStatus;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 public class OrderDraft {
 
@@ -15,15 +17,15 @@ public class OrderDraft {
 
     public static class Line {
 
-        private final Product product;
+        private final ProductDTO product;
         private int quantity = 1;
         private String note = "";
 
-        private Line(Product product) {
+        private Line(ProductDTO product) {
             this.product = product;
         }
 
-        public Product getProduct() {
+        public ProductDTO getProduct() {
             return product;
         }
 
@@ -36,13 +38,16 @@ public class OrderDraft {
         }
 
         public void setNote(String note) {
-            this.note = note == null ? "" :
-                    note.trim().replaceAll("\\s*\\R\\s*", ", ");
+            if (note == null) {
+                this.note = "";
+            } else {
+                this.note = note.trim().replaceAll("\\s*\\R\\s*", ", ");
+            }
         }
 
-        public double getTotal() {
-            return roundToCents(
-                    product.getPrice().doubleValue() * quantity
+        public BigDecimal getTotal() {
+            return product.getPrice().multiply(
+                    BigDecimal.valueOf(quantity)
             );
         }
     }
@@ -76,10 +81,11 @@ public class OrderDraft {
         sent = true;
     }
 
-    public Line add(Product product) {
+    public Line add(ProductDTO product) {
         for (Line line : lines) {
-            if (line.product.getId().equals(product.getId())
-                    && line.note.isEmpty()) {
+            if (line.getProduct().getId().equals(product.getId())
+                    && line.getNote().isEmpty()) {
+
                 increase(line);
                 return line;
             }
@@ -87,6 +93,7 @@ public class OrderDraft {
 
         Line line = new Line(product);
         lines.add(line);
+
         return line;
     }
 
@@ -110,38 +117,78 @@ public class OrderDraft {
         lines.clear();
     }
 
-    public double getTotal() {
-        return roundToCents(
-                lines.stream().mapToDouble(Line::getTotal).sum()
-        );
+    public BigDecimal getTotal() {
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (Line line : lines) {
+            total = total.add(line.getTotal());
+        }
+
+        return total;
     }
 
     public int getItemCount() {
-        return lines.stream()
-                .mapToInt(Line::getQuantity)
-                .sum();
+        int count = 0;
+
+        for (Line line : lines) {
+            count += line.getQuantity();
+        }
+
+        return count;
     }
 
     public String getNoteText() {
-        return lines.stream()
-                .filter(line -> !line.note.isEmpty())
-                .map(line -> line.quantity + "× "
-                        + line.product.getName() + ": " + line.note)
-                .collect(Collectors.joining("\n"));
+        String notes = "";
+
+        for (Line line : lines) {
+            if (!line.getNote().isEmpty()) {
+                if (!notes.isEmpty()) {
+                    notes += "\n";
+                }
+
+                notes += line.getQuantity() + "× "
+                        + line.getProduct().getName()
+                        + ": " + line.getNote();
+            }
+        }
+
+        return notes;
     }
 
     public UUID getId() {
         return id;
     }
 
-    // TODO: Nach Anbindung der Produktverwaltung fertigstellen.
-    public CreateOrderRequest toRequest(String waiter) {
-        throw new UnsupportedOperationException(
-                "Bestellerstellung noch nicht angebunden."
-        );
-    }
+    public OrderDTO toRequest(String waiter, int guests) {
+        List<OrderItemDTO> items = new ArrayList<>();
 
-    private static double roundToCents(double value) {
-        return Math.round(value * 100) / 100.0;
+        for (Line line : lines) {
+            ProductDTO product = line.getProduct();
+
+            OrderItemDTO item = new OrderItemDTO(
+                    null,
+                    product.getId(),
+                    product.getName(),
+                    product.getCategory(),
+                    product.getPrice(),
+                    line.getQuantity(),
+                    line.getNote()
+            );
+
+            items.add(item);
+        }
+
+        return new OrderDTO(
+                id,
+                0,
+                table,
+                waiter,
+                null,
+                guests,
+                OrderStatus.NEU,
+                null,
+                items,
+                getTotal()
+        );
     }
 }

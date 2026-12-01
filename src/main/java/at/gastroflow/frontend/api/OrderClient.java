@@ -1,190 +1,137 @@
 package at.gastroflow.frontend.api;
 
-import at.gastroflow.backend.api.ApiServer;
 import at.gastroflow.backend.api.Json;
-import at.gastroflow.backend.dto.BillDTO;
-import at.gastroflow.backend.dto.CreateOrderRequest;
-import at.gastroflow.backend.dto.KitchenTableDTO;
-import at.gastroflow.backend.model.Course;
 import at.gastroflow.backend.dto.OrderDTO;
 import at.gastroflow.backend.model.OrderStatus;
+
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.Duration;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.time.Duration;
 
-public final class OrderClient {
+public class OrderClient {
 
-    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
-    private static final TypeReference<List<OrderDTO>> ORDER_LIST = new TypeReference<>() { };
-    private static final TypeReference<List<KitchenTableDTO>> KITCHEN_LIST = new TypeReference<>() { };
-    private static final TypeReference<Map<String, Course>> COURSE_MAP = new TypeReference<>() { };
+    private static final HttpClient HTTP = HttpClient.newHttpClient();
 
-    private static String baseUrl = System.getProperty("gastroflow.api",
-            "http://" + ApiServer.HOST + ":" + ApiServer.DEFAULT_PORT + "/api");
-    private static boolean checked = false;
-    private static ApiServer embedded;
+    private static String baseUrl = "http://127.0.0.1:8090/api";
 
-    private OrderClient() {
-    }
-
-    public static synchronized void useBaseUrl(String url) {
+    public static void useBaseUrl(String url) {
         baseUrl = url;
-        checked = true;
     }
 
-    public static List<OrderDTO> create(CreateOrderRequest request) {
-        return read(post("/orders", request), ORDER_LIST);
+    public static List<OrderDTO> getAllOrders() {
+        String response = get("/orders");
+
+        try {
+            return Json.MAPPER.readValue(
+                    response,
+                    new TypeReference<List<OrderDTO>>() {}
+            );
+        } catch (IOException e) {
+            throw new IllegalStateException("Bestellungen konnten nicht gelesen werden!", e);
+        }
     }
 
-    public static List<OrderDTO> openOrders() {
-        return read(get("/orders?open=true"), ORDER_LIST);
+    public static OrderDTO getOrder(UUID id) {
+        String response = get("/orders/" + id);
+
+        return readOrder(response);
     }
 
-    public static List<OrderDTO> activeOrders() {
-        return read(get("/orders?active=true"), ORDER_LIST);
-    }
+    public static OrderDTO create(OrderDTO dto) {
+        String response = post("/orders", dto);
 
-    public static List<OrderDTO> ordersOn(LocalDate date) {
-        return read(get("/orders?date=" + date), ORDER_LIST);
+        return readOrder(response);
     }
 
     public static OrderDTO changeStatus(UUID id, OrderStatus status) {
-        return read(post("/orders/" + id + "/status", Map.of("status", status.name())), OrderDTO.class);
+        String response = post(
+                "/orders/" + id + "/status",
+                Map.of("status", status.name())
+        );
+
+        return readOrder(response);
     }
 
     public static OrderDTO cancel(UUID id) {
-        return read(post("/orders/" + id + "/cancel", null), OrderDTO.class);
+        String response = post("/orders/" + id + "/cancel", null);
+
+        return readOrder(response);
     }
 
-    public static BillDTO bill(int table) {
-        return read(get("/tables/" + table + "/bill"), BillDTO.class);
+    public static OrderDTO pay(UUID id) {
+        String response = post("/orders/" + id + "/pay", null);
+
+        return readOrder(response);
     }
 
-    public static boolean isTableOccupied(int table) {
-        return !bill(table).orders().isEmpty();
+    private static String get(String path) {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + path))
+                .timeout(Duration.ofSeconds(10))
+                .GET()
+                .build();
+
+        return send(request);
     }
 
-    public static BigDecimal pay(int table) {
-        return read(post("/tables/" + table + "/pay", null), JsonNode.class).get("paid").decimalValue();
-    }
-
-    public static List<KitchenTableDTO> kitchenTables() {
-        return read(get("/kitchen"), KITCHEN_LIST);
-    }
-
-    public static KitchenTableDTO startNextCourse(int table) {
-        return read(post("/kitchen/" + table + "/next", null), KitchenTableDTO.class);
-    }
-
-    public static KitchenTableDTO markCourseReady(int table) {
-        return read(post("/kitchen/" + table + "/ready", null), KitchenTableDTO.class);
-    }
-
-    public static KitchenTableDTO closeKitchenTable(int table) {
-        return read(post("/kitchen/" + table + "/close", null), KitchenTableDTO.class);
-    }
-
-    public static Map<String, Course> courses(List<String> categories) {
-        return read(post("/courses/lookup", Map.of("categories", categories)), COURSE_MAP);
-    }
-
-    public static void setCourse(String category, Course course) {
-        post("/courses", Map.of("category", category, "course", course.name()));
-    }
-
-    public static void renameCategory(String from, String to) {
-        post("/courses/rename", Map.of("from", from, "to", to));
-    }
-
-    private static HttpResponse<byte[]> get(String path) {
-        return send(HttpRequest.newBuilder(URI.create(base() + path)).GET());
-    }
-
-    private static HttpResponse<byte[]> post(String path, Object body) {
+    private static String post(String path, Object body) {
         try {
-            HttpRequest.BodyPublisher publisher = body == null ? HttpRequest.BodyPublishers.noBody()
-                    : HttpRequest.BodyPublishers.ofByteArray(Json.MAPPER.writeValueAsBytes(body));
-            return send(HttpRequest.newBuilder(URI.create(base() + path))
-                    .header("Content-Type", "application/json").POST(publisher));
+            String json = "";
+
+            if (body != null) {
+                json = Json.MAPPER.writeValueAsString(body);
+            }
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + path))
+                    .timeout(Duration.ofSeconds(10))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            return send(request);
+
         } catch (IOException e) {
-            throw new ApiException(0, "Anfrage konnte nicht erstellt werden: " + e.getMessage());
+            throw new IllegalStateException("Anfrage konnte nicht erstellt werden!", e);
         }
     }
 
-    private static HttpResponse<byte[]> send(HttpRequest.Builder builder) {
+    private static String send(HttpRequest request) {
         try {
-            HttpResponse<byte[]> response = HTTP.send(builder.timeout(Duration.ofSeconds(10)).build(),
-                    HttpResponse.BodyHandlers.ofByteArray());
+            HttpResponse<String> response = HTTP.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
             if (response.statusCode() >= 400) {
-                String message;
-                try {
-                    message = Json.MAPPER.readTree(response.body()).path("error").asText("Fehler " + response.statusCode());
-                } catch (IOException e) {
-                    message = "Fehler " + response.statusCode();
-                }
-                throw new ApiException(response.statusCode(), message);
+                throw new IllegalStateException(response.body());
             }
-            return response;
+
+            return response.body();
+
         } catch (IOException e) {
-            throw new ApiException(0, "Das Backend ist nicht erreichbar (" + base() + ").");
+            throw new IllegalStateException("Backend nicht erreichbar!", e);
+
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new ApiException(0, "Anfrage abgebrochen.");
+            throw new IllegalStateException("Anfrage wurde abgebrochen!", e);
         }
     }
 
-    private static <T> T read(HttpResponse<byte[]> response, Class<T> type) {
+    private static OrderDTO readOrder(String response) {
         try {
-            return Json.MAPPER.readValue(response.body(), type);
-        } catch (IOException e) {
-            throw new ApiException(0, "Antwort des Backends nicht lesbar: " + e.getMessage());
-        }
-    }
+            return Json.MAPPER.readValue(response, OrderDTO.class);
 
-    private static <T> T read(HttpResponse<byte[]> response, TypeReference<T> type) {
-        try {
-            return Json.MAPPER.readValue(response.body(), type);
         } catch (IOException e) {
-            throw new ApiException(0, "Antwort des Backends nicht lesbar: " + e.getMessage());
-        }
-    }
-
-    private static synchronized String base() {
-        if (!checked) {
-            checked = true;
-            if (!isReachable() && baseUrl.startsWith("http://" + ApiServer.HOST + ":" + ApiServer.DEFAULT_PORT)) {
-                try {
-                    embedded = new ApiServer();
-                    embedded.start(ApiServer.DEFAULT_PORT);
-                } catch (IOException e) {
-                    embedded = null;
-                }
-            }
-        }
-        return baseUrl;
-    }
-
-    private static boolean isReachable() {
-        try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/health"))
-                    .timeout(Duration.ofSeconds(1)).GET().build();
-            return HTTP.send(request, HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
-        } catch (IOException e) {
-            return false;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return false;
+            throw new IllegalStateException("Bestellung konnte nicht gelesen werden!", e);
         }
     }
 }

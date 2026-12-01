@@ -1,13 +1,13 @@
 CREATE TABLE IF NOT EXISTS orders (
     id           UUID PRIMARY KEY,
-    number       INTEGER NOT NULL UNIQUE,
+    number       INTEGER GENERATED ALWAYS AS IDENTITY UNIQUE,
     table_number INTEGER NOT NULL,
     waiter       VARCHAR(50) NOT NULL,
     created_at   TIMESTAMP NOT NULL,
     guests       INTEGER NOT NULL,
     status       VARCHAR(50) NOT NULL,
     paid_at      TIMESTAMP
-);
+    );
 
 CREATE TABLE IF NOT EXISTS order_items (
     id           UUID PRIMARY KEY,
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS order_items (
     product_id   UUID NOT NULL,
     product_name VARCHAR(50) NOT NULL,
     category     VARCHAR(50) NOT NULL,
-    price        NUMERIC() NOT NULL CHECK (price >= 0),
+    price        NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
     quantity     INTEGER NOT NULL CHECK (quantity > 0),
     note         VARCHAR(200) NOT NULL DEFAULT ''
-);
+    );
