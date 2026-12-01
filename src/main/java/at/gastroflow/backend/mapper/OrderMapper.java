@@ -4,10 +4,24 @@ import at.gastroflow.backend.dto.OrderDTO;
 import at.gastroflow.backend.dto.OrderItemDTO;
 import at.gastroflow.backend.model.Order;
 import at.gastroflow.backend.model.OrderItem;
+import at.gastroflow.backend.service.OrderService;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 public class OrderMapper {
+    private final OrderService orderService = new OrderService();
 
     public OrderDTO toDTO(Order order) {
+        List<OrderItemDTO> items = new ArrayList<>();
+
+        for (OrderItem item : order.getItems()) {
+            OrderItemDTO itemDTO = toItemDTO(item);
+            items.add(itemDTO);
+        }
+        BigDecimal total = orderService.calculateTotal(order);
+
         return new OrderDTO(
                 order.getId(),
                 order.getNumber(),
@@ -17,16 +31,44 @@ public class OrderMapper {
                 order.getGuests(),
                 order.getStatus(),
                 order.getPaidAt(),
-                order.getItems().stream().map(this::toDTO).toList(),
-                order.getTotal(),
-                order.getNoteText(),
-                order.getCourse(),
-                order.isKitchenClosed()
+                items,
+                total
+
+
         );
     }
 
-    public OrderItemDTO toDTO(OrderItem item) {
-        return new OrderItemDTO(item.getProductName(), item.getCategory(), item.getUnitPrice(),
-                item.getQuantity(), item.getNote());
+    private OrderItemDTO toItemDTO(OrderItem item) {
+        return new OrderItemDTO(
+                item.getId(),
+                item.getProductId(),
+                item.getProductName(),
+                item.getCategory(),
+                item.getPrice(),
+                item.getQuantity(),
+                item.getNote()
+        );
+    }
+
+    public Order toModel(OrderDTO dto) {
+        List<OrderItem> items = new ArrayList<>();
+
+        for (OrderItemDTO itemDTO : dto.getItems()) {
+            OrderItem item = toItemModel(itemDTO);
+            items.add(item);
+        }
+
+        return new Order(dto.getTableNumber(), dto.getWaiter(), dto.getGuests(), items);
+    }
+
+    private OrderItem toItemModel(OrderItemDTO dto) {
+        return new OrderItem(
+                dto.getProductId(),
+                dto.getProductName(),
+                dto.getCategory(),
+                dto.getPrice(),
+                dto.getQuantity(),
+                dto.getNote()
+        );
     }
 }
