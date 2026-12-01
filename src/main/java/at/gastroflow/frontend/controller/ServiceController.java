@@ -19,6 +19,8 @@ import at.gastroflow.backend.dto.OrderItemDTO;
 import at.gastroflow.backend.model.OrderStatus;
 import at.gastroflow.frontend.api.ApiException;
 import at.gastroflow.frontend.api.OrderClient;
+import at.gastroflow.frontend.api.ProductClient;
+import at.gastroflow.backend.dto.ProductDTO;
 
 public class ServiceController {
 
@@ -44,6 +46,8 @@ public class ServiceController {
     private static final List<Integer> TABLE_CAPACITIES = List.of(4, 4, 4, 4, 4, 4, 6, 6, 6, 6, 8, 8);
 
     private int selectedTable = 4;
+    private String selectedCategory = "Alle";
+    private final ProductClient productClient = new ProductClient();
 
     private List<OrderDTO> activeOrders = List.of();
 
@@ -184,16 +188,76 @@ public class ServiceController {
     // Kategorien anzeigen
 
     private void showTabs() {
+
         categoryTabs.getChildren().clear();
+
+        String[] categories = {
+                "Alle",
+                "Speisen",
+                "Getränke",
+                "Desserts"
+        };
+
+        for (String category : categories) {
+            Button button = new Button(category);
+            button.getStyleClass().add("product-category");
+
+            if (selectedCategory.equals(category)) {
+                button.getStyleClass().add("product-category-active");
+            }
+
+            button.setOnAction(event -> {
+                selectedCategory = category;
+                showTabs();
+                showProducts();
+            });
+
+            categoryTabs.getChildren().add(button);
+        }
     }
 
     // Produkte anzeigen
 
     private void showProducts() {
         productsPane.getChildren().clear();
-        Label empty = new Label("Speisekarte noch nicht angebunden.");
-        empty.getStyleClass().add("muted");
-        productsPane.getChildren().add(empty);
+        try {
+            List<ProductDTO> products = productClient.getAllProducts();
+            for (ProductDTO product : products) {
+                if (!product.isAvailable()) {
+                    continue;
+                }
+                if (!selectedCategory.equals("Alle")
+                        && !selectedCategory.equals(product.getCategory())) {
+                    continue;
+                }
+
+                Label name = new Label(product.getName());
+                name.getStyleClass().add("product-name");
+                name.setWrapText(true);
+                Label price = new Label(formatPrice(product.getPrice()));
+                price.getStyleClass().add("product-price");
+                VBox productContent = new VBox(8, name, price);
+                productContent.setAlignment(Pos.CENTER_LEFT);
+                Button button = new Button();
+                button.setGraphic(productContent);
+                button.setPrefWidth(160);
+                button.setPrefHeight(95);
+                button.getStyleClass().add("product-tile");
+                productsPane.getChildren().add(button);
+            }
+
+            if (productsPane.getChildren().isEmpty()) {
+                Label empty = new Label("Keine verfügbaren Produkte.");
+                empty.getStyleClass().add("muted");
+                productsPane.getChildren().add(empty);
+            }
+
+        } catch (Exception e) {
+
+            Label error = new Label("Produkte konnten nicht geladen werden.");
+            error.getStyleClass().add("error-text");
+            productsPane.getChildren().add(error);
+        }
     }
 
     // Sonderwunsch

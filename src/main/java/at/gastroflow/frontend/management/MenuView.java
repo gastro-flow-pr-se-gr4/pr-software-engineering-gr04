@@ -8,11 +8,23 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import at.gastroflow.frontend.api.ProductClient;
+import at.gastroflow.backend.dto.ProductDTO;
+import java.util.List;
+import java.io.IOException;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Alert;
+import java.math.BigDecimal;
+import javafx.scene.control.ComboBox;
 
 public class MenuView {
 
     private final VBox content = new VBox(24);
     private String search = "";
+    private String selectedCategory = "Alle Produkte";
+    private final ProductClient productClient = new ProductClient();
 
     public Node build() {
         render();
@@ -27,7 +39,7 @@ public class MenuView {
 
         Button productButton = new Button("+ Produkt");
         productButton.getStyleClass().add("primary-button");
-        productButton.setDisable(true);
+        productButton.setOnAction(event -> addProduct());
 
         HBox layout = new HBox(
                 20,
@@ -42,9 +54,6 @@ public class MenuView {
                         categoryButton,
                         productButton
                 ),
-
-                Ui.muted("Produktverwaltung noch nicht angebunden."),
-
                 layout
         );
     }
@@ -53,12 +62,11 @@ public class MenuView {
 
         VBox list = new VBox(4);
 
-        list.getChildren().add(
-                categoryRow("Alle Produkte")
-        );
-
-        list.getChildren().add(
-                Ui.muted("Kategorien noch nicht verfügbar.")
+        list.getChildren().addAll(
+                categoryRow("Alle Produkte"),
+                categoryRow("Speisen"),
+                categoryRow("Getränke"),
+                categoryRow("Desserts")
         );
 
         VBox panel = Ui.panel("Kategorien", list);
@@ -73,17 +81,19 @@ public class MenuView {
 
         Label name = Ui.growCell(text);
 
-        Label countLabel = new Label("–");
-        countLabel.getStyleClass().add("muted");
-
-        HBox row = new HBox(8, name, countLabel);
+        HBox row = new HBox(8, name);
 
         row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("category-row");
 
-        row.getStyleClass().addAll(
-                "category-row",
-                "category-active"
-        );
+        if (selectedCategory.equals(text)) {
+            row.getStyleClass().add("category-active");
+        }
+
+        row.setOnMouseClicked(event -> {
+            selectedCategory = text;
+            render();
+        });
 
         return row;
     }
@@ -95,11 +105,14 @@ public class MenuView {
         searchField.setPromptText("Produkt suchen …");
         searchField.setPrefWidth(240);
 
-        searchField.textProperty().addListener(
-                (obs, oldText, newText) -> search = newText
-        );
+        VBox rows = new VBox(12);
 
-        VBox rows = new VBox();
+        searchField.textProperty().addListener(
+                (obs, oldText, newText) -> {
+                    search = newText;
+                    fillProductRows(rows);
+                }
+        );
 
         fillProductRows(rows);
 
@@ -116,14 +129,9 @@ public class MenuView {
         top.setAlignment(Pos.CENTER_LEFT);
 
         VBox panel = Ui.panel(
-                "Alle Produkte",
+                selectedCategory,
 
                 top,
-
-                Ui.muted(
-                        "Produktdaten werden nach Anbindung "
-                                + "der REST-API angezeigt."
-                ),
 
                 Ui.headingRow(
                         Ui.cell("", 48),
@@ -148,8 +156,250 @@ public class MenuView {
 
         rows.getChildren().clear();
 
-        rows.getChildren().add(
-                Ui.muted("Produkte derzeit nicht verfügbar.")
-        );
+        try {
+            List<ProductDTO> products = productClient.getAllProducts();
+
+            for (ProductDTO product : products) {
+
+                if (!selectedCategory.equals("Alle Produkte")
+                        && !selectedCategory.equals(product.getCategory())) {
+                    continue;
+                }
+
+                if (!product.getName().toLowerCase().contains(search.toLowerCase())) {
+                    continue;
+                }
+
+                String status;
+
+                if (product.isAvailable()) {
+                    status = "Ja";
+                } else {
+                    status = "Nein";
+                }
+
+                Button editButton = new Button("Bearbeiten");
+                editButton.getStyleClass().add("secondary-button");
+                editButton.setOnAction(event -> editProduct(product));
+
+                Button deleteButton = new Button("Löschen");
+                deleteButton.getStyleClass().add("secondary-button");
+                deleteButton.setOnAction(event -> deleteProduct(product));
+
+                HBox row = new HBox(8,
+                        Ui.cell("", 48),
+                        Ui.growCell(product.getName()),
+                        Ui.cell(product.getPrice() + " €", 72),
+                        Ui.cell("–", 82),
+                        Ui.cell(status, 70),
+                        editButton,
+                        deleteButton
+                );
+
+                row.setAlignment(Pos.CENTER_LEFT);
+
+                rows.getChildren().add(row);
+            }
+
+            if (rows.getChildren().isEmpty()) {
+                rows.getChildren().add(
+                        Ui.muted("Keine Produkte vorhanden.")
+                );
+            }
+
+        } catch (Exception e) {
+            rows.getChildren().add(
+                    Ui.muted("Produkte konnten nicht geladen werden.")
+            );
+        }
     }
+
+    private void addProduct() {
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Neues Produkt");
+
+        TextField nameField = new TextField();
+        TextField priceField = new TextField();
+        TextField descriptionField = new TextField();
+
+        ComboBox<String> categoryBox = new ComboBox<>();
+
+        categoryBox.getItems().addAll(
+                "Speisen",
+                "Getränke",
+                "Desserts"
+        );
+
+        categoryBox.setValue("Speisen");
+
+        CheckBox availableBox = new CheckBox("Verfügbar");
+        availableBox.setSelected(true);
+
+        VBox fields = new VBox(10);
+
+        fields.getChildren().addAll(
+                new Label("Produktname"),
+                nameField,
+                new Label("Preis"),
+                priceField,
+                new Label("Beschreibung"),
+                descriptionField,
+                new Label("Kategorie"),
+                categoryBox,
+                availableBox
+        );
+
+        dialog.getDialogPane().setContent(fields);
+
+        dialog.getDialogPane().getButtonTypes().addAll(
+                ButtonType.OK,
+                ButtonType.CANCEL
+        );
+
+        if (dialog.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+
+            try {
+                String name = nameField.getText();
+
+                BigDecimal price = new BigDecimal(
+                        priceField.getText().replace(",", "."));
+
+                String description = descriptionField.getText();
+                boolean available = availableBox.isSelected();
+                String category = categoryBox.getValue();
+
+                ProductDTO product = new ProductDTO(
+                        null,
+                        name,
+                        price,
+                        description,
+                        available,
+                        category
+                );
+
+                productClient.saveProduct(product);
+
+                search = "";
+                selectedCategory = category;
+                render();
+
+            } catch (NumberFormatException e) {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setContentText("Bitte einen gültigen Preis eingeben!");
+                alert.showAndWait();
+
+            } catch (Exception e) {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setContentText(e.getMessage());
+                alert.showAndWait();
+            }
+        }
+    }
+
+    private void editProduct(ProductDTO product) {
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Produkt bearbeiten");
+
+        TextField nameField = new TextField(product.getName());
+        TextField priceField = new TextField(product.getPrice().toString());
+        TextField descriptionField = new TextField(product.getDescription());
+
+        ComboBox<String> categoryBox = new ComboBox<>();
+
+        categoryBox.getItems().addAll(
+                "Speisen",
+                "Getränke",
+                "Desserts"
+        );
+
+        categoryBox.setValue(product.getCategory());
+
+        CheckBox availableBox = new CheckBox("Verfügbar");
+        availableBox.setSelected(product.isAvailable());
+
+        VBox fields = new VBox(10);
+
+        fields.getChildren().addAll(
+                new Label("Produktname"),
+                nameField,
+                new Label("Preis"),
+                priceField,
+                new Label("Beschreibung"),
+                descriptionField,
+                new Label("Kategorie"),
+                categoryBox,
+                availableBox
+        );
+
+        dialog.getDialogPane().setContent(fields);
+
+        dialog.getDialogPane().getButtonTypes().addAll(
+                ButtonType.OK,
+                ButtonType.CANCEL
+        );
+
+        if (dialog.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+
+            try {
+                String name = nameField.getText();
+
+                BigDecimal price = new BigDecimal(
+                        priceField.getText().replace(",", "."));
+
+                String description = descriptionField.getText();
+                boolean available = availableBox.isSelected();
+                String category = categoryBox.getValue();
+
+                ProductDTO updatedProduct = new ProductDTO(
+                        product.getId(),
+                        name,
+                        price,
+                        description,
+                        available,
+                        category
+                );
+
+                productClient.updateProduct(updatedProduct);
+
+                render();
+
+            } catch (NumberFormatException e) {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setContentText("Bitte einen gültigen Preis eingeben!");
+                alert.showAndWait();
+
+            } catch (Exception e) {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setContentText(e.getMessage());
+                alert.showAndWait();
+            }
+        }
+    }
+
+    private void deleteProduct(ProductDTO product) {
+
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+
+        confirmation.setTitle("Produkt löschen");
+        confirmation.setHeaderText("Produkt wirklich löschen?");
+        confirmation.setContentText(product.getName());
+
+        if (confirmation.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+
+            try {
+                productClient.deleteProduct(product.getId());
+
+                render();
+
+            } catch (Exception e) {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setContentText(e.getMessage());
+                alert.showAndWait();
+            }
+        }
+    }
+
+
 }

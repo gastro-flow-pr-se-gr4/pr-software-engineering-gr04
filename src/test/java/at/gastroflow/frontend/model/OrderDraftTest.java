@@ -28,14 +28,16 @@ class OrderDraftTest {
                 "Classic Burger",
                 new BigDecimal("12.90"),
                 "Burger",
-                true
+                true,
+                "Speisen"
         );
 
         cola = new Product(
                 "Cola",
                 new BigDecimal("3.50"),
                 "Getränk",
-                true
+                true,
+                "Getränke"
         );
     }
 
@@ -109,7 +111,8 @@ class OrderDraftTest {
                 "Test",
                 new BigDecimal("0.10"),
                 "Testprodukt",
-                true
+                true,
+                "Speisen"
         );
 
         OrderDraft.Line line = draft.add(cheap);

@@ -1,4 +1,3 @@
-
 CREATE SEQUENCE IF NOT EXISTS order_number_seq START 10001;
 
 CREATE TABLE IF NOT EXISTS orders (
@@ -35,3 +34,5 @@ CREATE TABLE IF NOT EXISTS category_courses (
     category VARCHAR(100) PRIMARY KEY,
     course   VARCHAR(20) NOT NULL
 );
+
+

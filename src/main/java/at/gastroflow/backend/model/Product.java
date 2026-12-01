@@ -8,23 +8,26 @@ public class Product extends BaseEntity {
     private BigDecimal price;
     private String description;
     private boolean available;
+    private String category;
 
     //Produkt erstellen
-    public Product(String name, BigDecimal price, String description, boolean available) {
+    public Product(String name, BigDecimal price, String description, boolean available, String category) {
         super();
         this.name = name;
         this.price = price;
         this.description = description;
         this.available = available;
+        this.category = category;
     }
 
     //Produkt aus Datenbanl laden
-    public Product(UUID id, String name, BigDecimal price, String description, boolean available) {
+    public Product(UUID id, String name, BigDecimal price, String description, boolean available, String category) {
         super(id);
         this.name = name;
         this.price = price;
         this.description = description;
         this.available = available;
+        this.category = category;
     }
 
     public String getName() {
@@ -41,5 +44,9 @@ public class Product extends BaseEntity {
 
     public boolean isAvailable() {
         return available;
+    }
+
+    public String getCategory() {
+        return category;
     }
 }
