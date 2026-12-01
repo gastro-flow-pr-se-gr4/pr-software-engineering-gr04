@@ -10,7 +10,8 @@ public class ProductMapper {
                 product.getName(),
                 product.getPrice(),
                 product.getDescription(),
-                product.isAvailable()
+                product.isAvailable(),
+                product.getCategory()
         );
     }
 
@@ -20,7 +21,8 @@ public class ProductMapper {
                 dto.getName(),
                 dto.getPrice(),
                 dto.getDescription(),
-                dto.isAvailable()
+                dto.isAvailable(),
+                dto.getCategory()
         );
         }
         return new Product(
@@ -28,7 +30,9 @@ public class ProductMapper {
                 dto.getName(),
                 dto.getPrice(),
                 dto.getDescription(),
-                dto.isAvailable()
+                dto.isAvailable(),
+                dto.getCategory()
+
         );
     }
 }

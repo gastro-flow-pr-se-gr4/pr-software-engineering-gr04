@@ -9,15 +9,17 @@ public class ProductDTO {
     private BigDecimal price;
     private String description;
     private boolean available;
+    private String category;
 
     public ProductDTO() {}
 
-    public ProductDTO(UUID id, String name, BigDecimal price, String description, boolean available) {
+    public ProductDTO(UUID id, String name, BigDecimal price, String description, boolean available, String category) {
         this.id = id;
         this.name = name;
         this.price = price;
         this.description = description;
         this.available = available;
+        this.category = category;
     }
 
     public UUID getId() {
@@ -38,5 +40,9 @@ public class ProductDTO {
 
     public boolean isAvailable() {
         return available;
+    }
+
+    public String getCategory() {
+        return category;
     }
 }

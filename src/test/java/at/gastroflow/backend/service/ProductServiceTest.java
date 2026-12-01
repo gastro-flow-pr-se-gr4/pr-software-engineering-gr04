@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 public class ProductServiceTest {
 
@@ -17,7 +18,8 @@ public class ProductServiceTest {
                 "Pizza",
                 new BigDecimal("-5.00"),
                         "Pizza Magherita",
-                        true
+                        true,
+                "Speisen"
         );
 
         assertThrows(IllegalArgumentException.class, () -> {
@@ -33,7 +35,8 @@ public class ProductServiceTest {
                 "",
                 new BigDecimal("5.00"),
                 "Pizza Margherita",
-                true
+                true,
+                "Speisen"
         );
 
         assertThrows(IllegalArgumentException.class, () -> {
@@ -49,7 +52,8 @@ public class ProductServiceTest {
                 "Pizza",
                 null,
                 "Pizza Margherita",
-                true
+                true,
+                "Speisen"
         );
 
         assertThrows(IllegalArgumentException.class, () -> {
@@ -74,7 +78,8 @@ public class ProductServiceTest {
                 null,
                 new BigDecimal("5.00"),
                 "Pizza Margherita",
-                true
+                true,
+                "Speisen"
         );
 
         assertThrows(IllegalArgumentException.class, () -> {
@@ -90,11 +95,123 @@ public class ProductServiceTest {
                 "Pizza",
                 new BigDecimal("-5.00"),
                 "Pizza Margherita",
-                true
+                true,
+                "Speisen"
         );
 
         assertThrows(IllegalArgumentException.class, () -> {
             productService.updateProduct(product);
         });
+    }
+
+    @Test
+    public void testValidCategory() {
+        ProductService productService = new ProductService();
+
+        Product product = new Product(
+                "Pizza",
+                new BigDecimal("5.00"),
+                "Pizza Margherita",
+                true,
+                "Speisen"
+        );
+
+        assertDoesNotThrow(() -> {
+            productService.checkProduct(product);
+        });
+    }
+
+    @Test
+    public void testInvalidCategory() {
+        ProductService productService = new ProductService();
+
+        Product product = new Product(
+                "Pizza",
+                new BigDecimal("5.00"),
+                "Pizza Margherita",
+                true,
+                "Unbekannt"
+        );
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            productService.saveProduct(product);
+        });
+    }
+
+    @Test
+    public void testEmptyCategory() {
+        ProductService productService = new ProductService();
+
+        Product product = new Product(
+                "Pizza",
+                new BigDecimal("5.00"),
+                "Pizza Margherita",
+                true,
+                ""
+        );
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            productService.saveProduct(product);
+        });
+    }
+
+    @Test
+    public void testNullCategory() {
+        ProductService productService = new ProductService();
+
+        Product product = new Product(
+                "Pizza",
+                new BigDecimal("5.00"),
+                "Pizza Margherita",
+                true,
+                null
+        );
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            productService.saveProduct(product);
+        });
+    }
+
+    @Test
+    public void testZeroPrice() {
+        ProductService productService = new ProductService();
+        Product product = new Product(
+                "Wasser",
+                new BigDecimal("0.00"),
+                "Leitungswasser",
+                true,
+                "Getränke"
+        );
+
+        assertDoesNotThrow(() -> productService.checkProduct(product));
+    }
+
+    @Test
+    public void testDrinkCategory() {
+        ProductService productService = new ProductService();
+        Product product = new Product(
+                "Cola",
+                new BigDecimal("3.50"),
+                "Getränk",
+                true,
+                "Getränke"
+        );
+
+        assertDoesNotThrow(() -> productService.checkProduct(product));
+    }
+
+    @Test
+    public void testDessertCategory() {
+        ProductService productService = new ProductService();
+
+        Product product = new Product(
+                "Tiramisu",
+                new BigDecimal("5.90"),
+                "Dessert",
+                true,
+                "Desserts"
+        );
+
+        assertDoesNotThrow(() -> productService.checkProduct(product));
     }
 }

@@ -51,9 +51,15 @@ public class ProductService {
         if(product.getPrice() == null || product.getPrice().compareTo(BigDecimal.ZERO) < 0 ){
             throw new IllegalArgumentException("Preis darf nicht kleiner 0 sein, oder fehlt!");
         }
+
+        if (product.getCategory() == null || product.getCategory().isEmpty()) {
+            throw new IllegalArgumentException("Kategorie darf nicht leer sein!");
+        }
+
+        if (!product.getCategory().equals("Speisen")
+                && !product.getCategory().equals("Getränke")
+                && !product.getCategory().equals("Desserts")) {
+            throw new IllegalArgumentException("Ungültige Kategorie!");
+        }
     }
-
-
-
-
 }
