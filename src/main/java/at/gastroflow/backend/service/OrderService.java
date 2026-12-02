@@ -4,6 +4,7 @@ import at.gastroflow.backend.dao.OrderDAO;
 import at.gastroflow.backend.model.Order;
 import at.gastroflow.backend.model.OrderItem;
 import at.gastroflow.backend.model.OrderStatus;
+import at.gastroflow.backend.model.Product;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -14,6 +15,7 @@ import java.util.UUID;
 public class OrderService {
 
     private final OrderDAO orderDAO = new OrderDAO();
+    private final ProductService productService = new ProductService();
 
     public List<Order> findAll() throws SQLException {
         return orderDAO.findAll();
@@ -26,6 +28,10 @@ public class OrderService {
     private void checkOrder(Order order) {
         if (order == null) {
             throw new IllegalArgumentException("Bestellung fehlt!");
+        }
+
+        if (order.getId() == null) {
+            throw new IllegalArgumentException("Bestell-ID fehlt!");
         }
 
         if (order.getTableNumber() <= 0) {
@@ -51,6 +57,22 @@ public class OrderService {
 
             if (item.getPrice() == null || item.getPrice().compareTo(BigDecimal.ZERO) < 0) {
                 throw new IllegalArgumentException("Ungültiger Preis!");
+            }
+
+            if (item.getProductId() == null) {
+                throw new IllegalArgumentException("Produkt-ID fehlt!");
+            }
+
+            if (item.getProductName() == null || item.getProductName().isEmpty()) {
+                throw new IllegalArgumentException("Produktname fehlt!");
+            }
+
+            if (item.getQuantity() > 100) {
+                throw new IllegalArgumentException("Maximal 100 Stück erlaubt!");
+            }
+
+            if (item.getNote() != null && item.getNote().length() > 120) {
+                throw new IllegalArgumentException("Sonderwunsch ist zu lang!");
             }
         }
     }
@@ -136,7 +158,33 @@ public class OrderService {
         if (existingOrder != null) {
             throw new IllegalArgumentException("Bestellung wurde bereits gespeichert!");
         }
-
+        checkProducts(order);
         orderDAO.save(order);
+    }
+
+    private void checkProducts(Order order) throws SQLException {
+        for (OrderItem item : order.getItems()) {
+            Product product = productService.getProductById(item.getProductId());
+
+            if (product == null) {
+                throw new IllegalArgumentException("Produkt nicht gefunden!");
+            }
+
+            if (!product.isAvailable()) {
+                throw new IllegalArgumentException("Produkt ist nicht verfügbar!");
+            }
+
+            if (item.getPrice().compareTo(product.getPrice()) != 0) {
+                throw new IllegalArgumentException("Produktpreis stimmt nicht überein!");
+            }
+
+            if (!product.getName().equals(item.getProductName())) {
+                throw new IllegalArgumentException("Produktname stimmt nicht überein!");
+            }
+
+            if (!product.getCategory().equals(item.getCategory())) {
+                throw new IllegalArgumentException("Produktkategorie stimmt nicht überein!");
+            }
+        }
     }
 }

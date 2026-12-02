@@ -51,6 +51,10 @@ public class OrderMapper {
     }
 
     public Order toModel(OrderDTO dto) {
+        if (dto.getId() == null) {
+            throw new IllegalArgumentException("Bestell-ID fehlt!");
+        }
+
         List<OrderItem> items = new ArrayList<>();
 
         for (OrderItemDTO itemDTO : dto.getItems()) {
@@ -58,7 +62,13 @@ public class OrderMapper {
             items.add(item);
         }
 
-        return new Order(dto.getTableNumber(), dto.getWaiter(), dto.getGuests(), items);
+        return new Order(
+                dto.getId(),
+                dto.getTableNumber(),
+                dto.getWaiter(),
+                dto.getGuests(),
+                items
+        );
     }
 
     private OrderItem toItemModel(OrderItemDTO dto) {

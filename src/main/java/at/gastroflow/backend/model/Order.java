@@ -16,13 +16,13 @@ public class Order extends BaseEntity {
     private OrderStatus status;
     private LocalDateTime paidAt;
 
-    public Order(int tableNumber, String waiter, int guests, List<OrderItem> items) {
-        super();
+    public Order(UUID id, int tableNumber, String waiter, int guests, List<OrderItem> items) {
+        super(id);
         this.tableNumber = tableNumber;
         this.waiter = waiter;
         this.createdAt = LocalDateTime.now();
         this.guests = guests;
-        this.items = items;
+        this.items = new ArrayList<>(items);
         this.status = OrderStatus.NEU;
     }
 

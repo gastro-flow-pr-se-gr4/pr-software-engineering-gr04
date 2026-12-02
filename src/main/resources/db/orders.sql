@@ -19,3 +19,6 @@ CREATE TABLE IF NOT EXISTS order_items (
     quantity     INTEGER NOT NULL CHECK (quantity > 0),
     note         VARCHAR(200) NOT NULL DEFAULT ''
     );
+
+ALTER TABLE order_items
+    ADD COLUMN IF NOT EXISTS product_id UUID;
