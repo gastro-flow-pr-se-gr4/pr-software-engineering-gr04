@@ -37,12 +37,6 @@ public class ApiServer {
     public int start(int port) throws IOException {
         try {
             orderDAO.createTables();
-        } catch (SQLException e) {
-            throw new IOException("Datenbankfehler!", e);
-        }
-
-        try {
-            orderDAO.createTables();
             productDAO.createTables();
         } catch (SQLException e) {
             throw new IOException("Datenbankfehler!", e);
@@ -57,6 +51,7 @@ public class ApiServer {
 
         return server.getAddress().getPort();
     }
+
 
     public void stop() {
         if (server != null) {
@@ -100,6 +95,7 @@ public class ApiServer {
             error(exchange, 409, e.getMessage());
 
         } catch (SQLException e) {
+            e.printStackTrace();
             error(exchange, 503, "Datenbankfehler!");
 
         } catch (RuntimeException e) {

@@ -30,8 +30,7 @@ public class ServiceController {
     @FXML private FlowPane productsPane;
     @FXML private VBox currentItems, paidItems;
     @FXML private Label currentTitle, totalLabel, paidTitle;
-    @FXML private Label paidTotal, counterLabel, noteTarget, sendError;
-    @FXML private TextArea noteArea;
+    @FXML private Label paidTotal, sendError;
     @FXML private Button discardButton, sendButton, payButton;
     @FXML private FlowPane categoryTabs;
     @FXML private VBox reservationsBox;
@@ -59,9 +58,7 @@ public class ServiceController {
 
     private final Map<Integer, OrderDraft> drafts = new HashMap<>();
 
-    private OrderDraft.Line selectedLine;
 
-    private boolean updatingNote = false;
     private boolean ordersAvailable = false;
 
     @FXML
@@ -73,24 +70,6 @@ public class ServiceController {
 
         Platform.runLater(() ->
                 updateLayout(pageScroll.getViewportBounds().getWidth())
-        );
-
-        noteArea.setDisable(true);
-        noteArea.setPromptText("Produkt auswählen");
-        counterLabel.setText("0/120");
-        noteTarget.setText("");
-
-        noteArea.textProperty().addListener(
-                (obs, oldValue, newValue) -> {
-                    if (!updatingNote && selectedLine != null) {
-                        if (newValue.length() > 120) {
-                            noteArea.setText(newValue.substring(0, 120));
-                        } else {
-                            selectedLine.setNote(newValue);
-                            counterLabel.setText(newValue.length() + "/120");
-                        }
-                    }
-                }
         );
 
         showTables();
@@ -160,7 +139,7 @@ public class ServiceController {
 
     private void selectTable(int table) {
         selectedTable = table;
-        selectedLine = null;
+
 
         showTables();
         refresh();
@@ -360,7 +339,7 @@ public class ServiceController {
                 button.setOnAction(event -> {
                     OrderDraft draft = getCurrentDraft();
 
-                    selectedLine = draft.add(product);
+                    draft.add(product);
 
                     refresh();
                 });
@@ -415,7 +394,6 @@ public class ServiceController {
         discardButton.setDisable(draft.isEmpty());
         sendButton.setDisable(draft.isEmpty() || draft.isSent());
 
-        updateNoteArea();
 
         showSendError(null);
         showBill();
@@ -468,18 +446,10 @@ public class ServiceController {
         remove.setOnAction(event -> {
             draft.remove(line);
 
-            if (selectedLine == line) {
-                selectedLine = null;
-            }
 
             refresh();
         });
 
-        note.setOnAction(event -> {
-            selectedLine = line;
-            updateNoteArea();
-            noteArea.requestFocus();
-        });
 
         HBox buttons = new HBox(
                 8, minus, quantity, plus, remove, note
@@ -487,35 +457,75 @@ public class ServiceController {
 
         buttons.setAlignment(Pos.CENTER_LEFT);
 
-        box.getChildren().addAll(heading, buttons);
+        Label noteLabel = new Label();
+        noteLabel.getStyleClass().add("muted");
+        noteLabel.setWrapText(true);
+        showSavedNote(noteLabel, line);
 
+        TextArea noteInput = new TextArea();
+        noteInput.setPromptText("Sonderwunsch eingeben...");
+        noteInput.setPrefRowCount(3);
+        noteInput.setWrapText(true);
+        noteInput.getStyleClass().add("note-area");
+
+        Label counter = new Label("0/120");
+        counter.getStyleClass().add("counter");
+
+        noteInput.textProperty().addListener((obs, oldValue, newValue) -> {
+            if (newValue.length() > 120) {
+                noteInput.setText(newValue.substring(0, 120));
+            }
+            counter.setText(noteInput.getText().length() + "/120");
+        });
+
+        Button confirm = new Button("Bestätigen");
+        confirm.getStyleClass().add("primary-button");
+
+        Button cancel = new Button("Abbrechen");
+        cancel.getStyleClass().add("secondary-button");
+
+        HBox noteButtons = new HBox(8, cancel, confirm);
+        noteButtons.setAlignment(Pos.CENTER_RIGHT);
+
+        VBox noteBox = new VBox(8, noteInput, counter, noteButtons);
+        noteBox.setVisible(false);
+        noteBox.setManaged(false);
+
+        note.setOnAction(event -> {
+            if (!noteBox.isVisible()) {
+                noteInput.setText(line.getNote());
+                noteBox.setVisible(true);
+                noteBox.setManaged(true);
+                noteInput.requestFocus();
+            }
+        });
+
+        confirm.setOnAction(event -> {
+            line.setNote(noteInput.getText());
+            showSavedNote(noteLabel, line);
+            noteBox.setVisible(false);
+            noteBox.setManaged(false);
+        });
+
+        cancel.setOnAction(event -> {
+            noteBox.setVisible(false);
+            noteBox.setManaged(false);
+        });
+
+        box.getChildren().addAll(heading, buttons, noteLabel, noteBox);
         return box;
     }
 
-    private void updateNoteArea() {
-        updatingNote = true;
-
-        if (selectedLine == null) {
-            noteArea.clear();
-            noteArea.setDisable(true);
-
-            noteTarget.setText("");
-            counterLabel.setText("0/120");
-
+    private void showSavedNote(Label label, OrderDraft.Line line) {
+        if (line.getNote().isEmpty()) {
+            label.setText("");
+            label.setVisible(false);
+            label.setManaged(false);
         } else {
-            noteArea.setDisable(false);
-            noteArea.setText(selectedLine.getNote());
-
-            noteTarget.setText(
-                    selectedLine.getProduct().getName()
-            );
-
-            counterLabel.setText(
-                    selectedLine.getNote().length() + "/120"
-            );
+            label.setText("Sonderwunsch: " + line.getNote());
+            label.setVisible(true);
+            label.setManaged(true);
         }
-
-        updatingNote = false;
     }
 
     private void showSendError(String message) {
@@ -551,7 +561,7 @@ public class ServiceController {
 
         if (result == ButtonType.YES) {
             drafts.remove(selectedTable);
-            selectedLine = null;
+
 
             refresh();
         }
@@ -581,7 +591,7 @@ public class ServiceController {
             draft.markSent();
 
             drafts.remove(selectedTable);
-            selectedLine = null;
+
 
             showTables();
             refresh();

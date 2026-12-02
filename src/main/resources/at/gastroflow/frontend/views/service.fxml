@@ -33,212 +33,192 @@
 
     <center>
         <StackPane>
-        <ScrollPane fx:id="pageScroll"
-                    fitToWidth="true"
-                    hbarPolicy="NEVER"
-                    styleClass="page-scroll">
+            <ScrollPane fx:id="pageScroll"
+                        fitToWidth="true"
+                        hbarPolicy="NEVER"
+                        styleClass="page-scroll">
 
-            <content>
-                <FlowPane fx:id="contentLayout"
-                          hgap="24"
-                          vgap="24"
-                          prefWrapLength="1100"
-                          styleClass="content-layout">
+                <content>
+                    <FlowPane fx:id="contentLayout"
+                              hgap="24"
+                              vgap="24"
+                              prefWrapLength="1100"
+                              styleClass="content-layout">
 
-                    <VBox fx:id="orderPanel"
-                          minWidth="0"
-                          prefWidth="520"
-                          spacing="22">
+                        <VBox fx:id="orderPanel"
+                              minWidth="0"
+                              prefWidth="520"
+                              spacing="22">
 
-                        <VBox spacing="22" styleClass="panel">
+                            <VBox spacing="22" styleClass="panel">
 
-                            <Label fx:id="currentTitle"
-                                   text="Aktuelle Bestellung · Tisch 04"
-                                   styleClass="panel-title"/>
+                                <Label fx:id="currentTitle"
+                                       text="Aktuelle Bestellung · Tisch 04"
+                                       styleClass="panel-title"/>
 
-                            <HBox spacing="12" styleClass="table-heading">
-                                <Label text="ANZ." minWidth="65"/>
-                                <Label text="ARTIKEL"
-                                       HBox.hgrow="ALWAYS"
-                                       maxWidth="Infinity"/>
-                                <Label text="SUMME"/>
-                            </HBox>
-
-                            <VBox fx:id="currentItems"
-                                  spacing="0"
-                                  minHeight="0"/>
-
-                            <VBox spacing="10">
-                                <HBox spacing="8" alignment="CENTER_LEFT">
-                                    <Label text="SONDERWUNSCH"
-                                           styleClass="section-label"/>
-                                    <Label fx:id="noteTarget"
-                                           styleClass="muted"/>
+                                <HBox spacing="12" styleClass="table-heading">
+                                    <Label text="ANZ." minWidth="65"/>
+                                    <Label text="ARTIKEL"
+                                           HBox.hgrow="ALWAYS"
+                                           maxWidth="Infinity"/>
+                                    <Label text="SUMME"/>
                                 </HBox>
 
-                                <TextArea fx:id="noteArea"
-                                          promptText="z. B. Burger 1 ohne Zwiebeln"
-                                          prefRowCount="3"
-                                          wrapText="true"
-                                          styleClass="note-area"/>
+                                <VBox fx:id="currentItems"
+                                      spacing="0"
+                                      minHeight="0"/>
 
-                                <Label fx:id="counterLabel"
-                                       text="0/120"
-                                       styleClass="counter"
+                                <Separator/>
+
+                                <HBox alignment="CENTER_LEFT">
+                                    <Label text="Gesamt"
+                                           styleClass="total-heading"/>
+                                    <Region HBox.hgrow="ALWAYS"/>
+                                    <Label fx:id="totalLabel"
+                                           text="0,00 €"
+                                           styleClass="total-amount"/>
+                                </HBox>
+
+                                <Label fx:id="sendError"
+                                       wrapText="true"
                                        maxWidth="Infinity"
-                                       alignment="CENTER_RIGHT"/>
+                                       visible="false"
+                                       managed="false"
+                                       styleClass="send-error"/>
+
+                                <HBox alignment="CENTER_RIGHT" spacing="12">
+                                    <Button fx:id="discardButton"
+                                            text="Verwerfen"
+                                            onAction="#discard"
+                                            styleClass="secondary-button"/>
+
+                                    <Button fx:id="sendButton"
+                                            text="An Küche senden"
+                                            onAction="#send"
+                                            styleClass="primary-button"/>
+                                </HBox>
+
                             </VBox>
 
-                            <Separator/>
+                            <VBox spacing="18" styleClass="panel">
+                                <Label fx:id="paidTitle"
+                                       text="Tisch abrechnen · Tisch 04"
+                                       styleClass="panel-title"/>
 
-                            <HBox alignment="CENTER_LEFT">
-                                <Label text="Gesamt"
-                                       styleClass="total-heading"/>
-                                <Region HBox.hgrow="ALWAYS"/>
-                                <Label fx:id="totalLabel"
-                                       text="0,00 €"
-                                       styleClass="total-amount"/>
-                            </HBox>
+                                <VBox fx:id="paidItems"
+                                      spacing="0"
+                                      minHeight="90"/>
 
-                            <Label fx:id="sendError"
-                                   wrapText="true"
-                                   maxWidth="Infinity"
-                                   visible="false"
-                                   managed="false"
-                                   styleClass="send-error"/>
+                                <Separator/>
 
-                            <HBox alignment="CENTER_RIGHT" spacing="12">
-                                <Button fx:id="discardButton"
-                                        text="Verwerfen"
-                                        onAction="#discard"
-                                        styleClass="secondary-button"/>
-
-                                <Button fx:id="sendButton"
-                                        text="An Küche senden"
-                                        onAction="#send"
-                                        styleClass="primary-button"/>
-                            </HBox>
-
-                        </VBox>
-
-                        <VBox spacing="18" styleClass="panel">
-                            <Label fx:id="paidTitle"
-                                   text="Tisch abrechnen · Tisch 04"
-                                   styleClass="panel-title"/>
-
-                            <VBox fx:id="paidItems"
-                                  spacing="0"
-                                  minHeight="90"/>
-
-                            <Separator/>
-
-                            <HBox alignment="CENTER_LEFT">
-                                <Label text="Zu zahlen"
-                                       styleClass="total-heading"/>
-
-                                <Region HBox.hgrow="ALWAYS"/>
-
-                                <Label fx:id="paidTotal"
-                                       text="0,00 €"
-                                       styleClass="total-amount"/>
-                            </HBox>
-
-                            <HBox alignment="CENTER_RIGHT">
-                                <Button fx:id="payButton"
-                                        text="Bezahlt · Tisch freigeben"
-                                        onAction="#pay"
-                                        styleClass="primary-button"/>
-                            </HBox>
-                        </VBox>
-
-                    </VBox>
-
-                    <!-- RECHTER BEREICH -->
-                    <VBox fx:id="rightPanel"
-                          minWidth="0"
-                          prefWidth="520"
-                          spacing="22">
-
-                        <!-- SPEISEKARTE -->
-                        <VBox spacing="20" styleClass="panel">
-                            <FlowPane fx:id="categoryTabs"
-                                      hgap="3"
-                                      vgap="6"
-                                      alignment="CENTER_LEFT"/>
-
-                            <FlowPane fx:id="productsPane"
-                                      hgap="14"
-                                      vgap="14"
-                                      prefWrapLength="530"/>
-                        </VBox>
-
-                        <!-- TISCHE -->
-                        <VBox spacing="20" styleClass="panel">
-                            <Label text="Tische"
-                                   styleClass="panel-title"/>
-
-                            <VBox spacing="14" styleClass="room">
                                 <HBox alignment="CENTER_LEFT">
-                                    <Label text="Bar" styleClass="room-bar"/>
+                                    <Label text="Zu zahlen"
+                                           styleClass="total-heading"/>
+
                                     <Region HBox.hgrow="ALWAYS"/>
-                                    <Label text="Eingang" styleClass="room-door"/>
+
+                                    <Label fx:id="paidTotal"
+                                           text="0,00 €"
+                                           styleClass="total-amount"/>
                                 </HBox>
 
-                                <GridPane fx:id="tablesPane"
+                                <HBox alignment="CENTER_RIGHT">
+                                    <Button fx:id="payButton"
+                                            text="Bezahlt · Tisch freigeben"
+                                            onAction="#pay"
+                                            styleClass="primary-button"/>
+                                </HBox>
+                            </VBox>
+
+                        </VBox>
+
+                        <!-- RECHTER BEREICH -->
+                        <VBox fx:id="rightPanel"
+                              minWidth="0"
+                              prefWidth="520"
+                              spacing="22">
+
+                            <!-- SPEISEKARTE -->
+                            <VBox spacing="20" styleClass="panel">
+                                <FlowPane fx:id="categoryTabs"
+                                          hgap="3"
+                                          vgap="6"
+                                          alignment="CENTER_LEFT"/>
+
+                                <FlowPane fx:id="productsPane"
                                           hgap="14"
                                           vgap="14"
-                                          alignment="CENTER"/>
+                                          prefWrapLength="530"/>
                             </VBox>
 
-                            <HBox spacing="18" alignment="CENTER_LEFT">
-                                <Label text="Frei" styleClass="legend-frei"/>
-                                <Label text="Reserviert" styleClass="legend-reserviert"/>
-                                <Label text="Besetzt" styleClass="legend-besetzt"/>
-                                <Label text="Ausgewählt" styleClass="legend-selected"/>
-                            </HBox>
+                            <!-- TISCHE -->
+                            <VBox spacing="20" styleClass="panel">
+                                <Label text="Tische"
+                                       styleClass="panel-title"/>
+
+                                <VBox spacing="14" styleClass="room">
+                                    <HBox alignment="CENTER_LEFT">
+                                        <Label text="Bar" styleClass="room-bar"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label text="Eingang" styleClass="room-door"/>
+                                    </HBox>
+
+                                    <GridPane fx:id="tablesPane"
+                                              hgap="14"
+                                              vgap="14"
+                                              alignment="CENTER"/>
+                                </VBox>
+
+                                <HBox spacing="18" alignment="CENTER_LEFT">
+                                    <Label text="Frei" styleClass="legend-frei"/>
+                                    <Label text="Reserviert" styleClass="legend-reserviert"/>
+                                    <Label text="Besetzt" styleClass="legend-besetzt"/>
+                                    <Label text="Ausgewählt" styleClass="legend-selected"/>
+                                </HBox>
+                            </VBox>
+
+                        </VBox>
+
+                    </FlowPane>
+                </content>
+            </ScrollPane>
+
+            <ScrollPane fx:id="reservationPage"
+                        fitToWidth="true"
+                        hbarPolicy="NEVER"
+                        visible="false"
+                        styleClass="page-scroll">
+
+                <content>
+                    <VBox spacing="20" styleClass="content-layout">
+
+                        <HBox alignment="CENTER_LEFT" spacing="12">
+                            <VBox spacing="6">
+                                <Label text="Reservierungen heute"
+                                       styleClass="page-title"/>
+                                <Label fx:id="reservationSummary"
+                                       styleClass="muted"/>
+                            </VBox>
+
+                            <Region HBox.hgrow="ALWAYS"/>
+
+                            <Button text="Aktualisieren"
+                                    onAction="#refreshReservations"
+                                    styleClass="secondary-button"/>
+                            <Button text="+ Reservierung"
+                                    onAction="#newReservation"
+                                    styleClass="primary-button"/>
+                        </HBox>
+
+                        <VBox styleClass="panel">
+                            <VBox fx:id="reservationsBox"
+                                  spacing="0"/>
                         </VBox>
 
                     </VBox>
-
-                </FlowPane>
-            </content>
-        </ScrollPane>
-
-        <ScrollPane fx:id="reservationPage"
-                    fitToWidth="true"
-                    hbarPolicy="NEVER"
-                    visible="false"
-                    styleClass="page-scroll">
-
-            <content>
-                <VBox spacing="20" styleClass="content-layout">
-
-                    <HBox alignment="CENTER_LEFT" spacing="12">
-                        <VBox spacing="6">
-                            <Label text="Reservierungen heute"
-                                   styleClass="page-title"/>
-                            <Label fx:id="reservationSummary"
-                                   styleClass="muted"/>
-                        </VBox>
-
-                        <Region HBox.hgrow="ALWAYS"/>
-
-                        <Button text="Aktualisieren"
-                                onAction="#refreshReservations"
-                                styleClass="secondary-button"/>
-                        <Button text="+ Reservierung"
-                                onAction="#newReservation"
-                                styleClass="primary-button"/>
-                    </HBox>
-
-                    <VBox styleClass="panel">
-                        <VBox fx:id="reservationsBox"
-                              spacing="0"/>
-                    </VBox>
-
-                </VBox>
-            </content>
-        </ScrollPane>
+                </content>
+            </ScrollPane>
         </StackPane>
     </center>
 </BorderPane>
+
