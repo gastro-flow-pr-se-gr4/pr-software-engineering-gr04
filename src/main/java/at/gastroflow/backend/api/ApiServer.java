@@ -16,8 +16,10 @@ import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -78,6 +80,9 @@ public class ApiServer {
 
             } else if (path.equals("/api/orders") || path.startsWith("/api/orders/")) {
                 handleOrders(exchange, method, path);
+
+            } else if (path.startsWith("/api/tables/")) {
+                handleTables(exchange, method, path);
 
             } else if (path.equals("/api/products") || path.startsWith("/api/products/")) {
                 handleProducts(exchange, method, path);
@@ -267,5 +272,57 @@ public class ApiServer {
         }
 
         send(exchange, status, Map.of("error", message));
+    }
+
+    private void handleTables(HttpExchange exchange, String method, String path)
+            throws IOException, SQLException {
+
+        String[] parts = path.split("/");
+
+        if (parts.length != 5) {
+            error(exchange, 404, "Adresse nicht gefunden!");
+            return;
+        }
+
+        int tableNumber = Integer.parseInt(parts[3]);
+        String action = parts[4];
+
+        if (tableNumber <= 0) {
+            throw new IllegalArgumentException("Ungültige Tischnummer!");
+        }
+
+        if (action.equals("bill")) {
+
+            if (method.equals("GET")) {
+                BigDecimal amount = orderController.getAmount(tableNumber);
+                List<OrderDTO> orders = orderController.getUnpaidOrders(tableNumber);
+
+                send(exchange, 200, Map.of(
+                        "tableNumber", tableNumber,
+                        "amount", amount,
+                        "orders", orders
+                ));
+
+            } else {
+                error(exchange, 405, "Methode nicht erlaubt!");
+            }
+
+        } else if (action.equals("pay")) {
+
+            if (method.equals("POST")) {
+                int paidOrders = orderController.payTable(tableNumber);
+
+                send(exchange, 200, Map.of(
+                        "tableNumber", tableNumber,
+                        "paidOrders", paidOrders
+                ));
+
+            } else {
+                error(exchange, 405, "Methode nicht erlaubt!");
+            }
+
+        } else {
+            error(exchange, 404, "Aktion nicht gefunden!");
+        }
     }
 }

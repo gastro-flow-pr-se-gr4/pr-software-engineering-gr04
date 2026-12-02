@@ -9,6 +9,7 @@ import at.gastroflow.backend.model.Product;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -186,5 +187,43 @@ public class OrderService {
                 throw new IllegalArgumentException("Produktkategorie stimmt nicht überein!");
             }
         }
+    }
+
+    public int payTable(int tableNumber) throws SQLException {
+        if (tableNumber <= 0) {
+            throw new IllegalArgumentException("Ungültige Tischnummer!");
+        }
+
+        int paidOrders = orderDAO.payTable(tableNumber);
+
+        if (paidOrders == 0) {
+            throw new IllegalArgumentException("Keine offenen Rechnungen vorhanden!");
+        }
+
+        return paidOrders;
+    }
+
+    public List<Order> getUnpaidOrders(int tableNumber) throws SQLException {
+        List<Order> orders = orderDAO.findAll();
+        List<Order> unpaidOrders = new ArrayList<>();
+
+        for (Order order : orders) {
+            if (order.getTableNumber() == tableNumber
+                    && order.isPaymentDue()) {
+                unpaidOrders.add(order);
+            }
+        }
+
+        return unpaidOrders;
+    }
+
+    public BigDecimal getAmount(int tableNumber) throws SQLException {
+        BigDecimal total = BigDecimal.ZERO;
+        List<Order> orders = getUnpaidOrders(tableNumber);
+
+        for (Order order : orders) {
+            total = total.add(calculateTotal(order));
+        }
+        return total;
     }
 }

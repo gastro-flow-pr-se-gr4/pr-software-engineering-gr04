@@ -605,50 +605,50 @@ public class ServiceController {
     private void showBill() {
         paidItems.getChildren().clear();
 
-        BigDecimal total = BigDecimal.ZERO;
         boolean found = false;
+        boolean unpaid = false;
 
-        if (!ordersAvailable) {
-            Label error = new Label(
-                    "Bestellungen konnten nicht geladen werden."
-            );
+        try {
+            if (!ordersAvailable) {
+                throw new IllegalStateException("Bestellungen konnten nicht geladen werden!");
+            }
 
+            for (OrderDTO order : activeOrders) {
+                if (order.getTableNumber() == selectedTable) {
+                    paidItems.getChildren().add(billOrder(order));
+                    found = true;
+
+                    if (order.getPaidAt() == null) {
+                        unpaid = true;
+                    }
+                }
+            }
+
+            if (!found) {
+                Label empty = new Label(
+                        "Für diesen Tisch gibt es keine laufenden Bestellungen."
+                );
+
+                empty.getStyleClass().add("muted");
+                empty.setWrapText(true);
+                paidItems.getChildren().add(empty);
+            }
+
+            BigDecimal amount = OrderClient.getAmount(selectedTable);
+
+            paidTotal.setText(formatPrice(amount));
+            payButton.setDisable(!unpaid);
+
+        } catch (IllegalStateException e) {
+            paidItems.getChildren().clear();
+
+            Label error = new Label("Rechnung konnte nicht geladen werden!");
             error.getStyleClass().add("error-text");
 
             paidItems.getChildren().add(error);
-            paidTotal.setText(formatPrice(BigDecimal.ZERO));
-
+            paidTotal.setText("–");
             payButton.setDisable(true);
-
-            return;
         }
-
-        for (OrderDTO order : activeOrders) {
-            if (order.getTableNumber() == selectedTable) {
-                paidItems.getChildren().add(billOrder(order));
-
-                if (order.getPaidAt() == null) {
-                    total = total.add(order.getTotal());
-                }
-
-                found = true;
-            }
-        }
-
-        if (!found) {
-            Label empty = new Label(
-                    "Für diesen Tisch gibt es keine laufenden Bestellungen."
-            );
-
-            empty.getStyleClass().add("muted");
-            empty.setWrapText(true);
-
-            paidItems.getChildren().add(empty);
-        }
-
-        paidTotal.setText(formatPrice(total));
-
-        payButton.setDisable(true);
     }
 
     private VBox billOrder(OrderDTO order) {
@@ -739,7 +739,26 @@ public class ServiceController {
 
     @FXML
     private void pay() {
-        warning("Bezahlung derzeit deaktiviert.");
+        Alert alert = new Alert(
+                Alert.AlertType.CONFIRMATION,
+                "Möchtest du Tisch " + selectedTable + " abrechnen?",
+                ButtonType.YES,
+                ButtonType.NO
+        );
+
+        ButtonType result = alert.showAndWait().orElse(ButtonType.NO);
+
+        if (result == ButtonType.YES) {
+            try {
+                OrderClient.payTable(selectedTable);
+
+                showTables();
+                refresh();
+
+            } catch (IllegalStateException e) {
+                warning(e.getMessage());
+            }
+        }
     }
 
     private void warning(String message) {

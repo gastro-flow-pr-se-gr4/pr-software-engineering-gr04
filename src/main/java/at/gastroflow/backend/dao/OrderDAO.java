@@ -214,4 +214,19 @@ public class OrderDAO {
             preparedStatement.executeUpdate();
         }
     }
+
+    public int payTable(int tableNumber) throws SQLException {
+        String sql = "UPDATE orders SET paid_at = ? " +
+                "WHERE table_number = ? AND paid_at IS NULL AND status != ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+
+            preparedStatement.setObject(1, LocalDateTime.now());
+            preparedStatement.setInt(2, tableNumber);
+            preparedStatement.setString(3, OrderStatus.STORNIERT.name());
+
+            return preparedStatement.executeUpdate();
+        }
+    }
 }

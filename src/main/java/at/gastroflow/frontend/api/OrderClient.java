@@ -5,8 +5,10 @@ import at.gastroflow.backend.dto.OrderDTO;
 import at.gastroflow.backend.model.OrderStatus;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -72,6 +74,12 @@ public class OrderClient {
         return readOrder(response);
     }
 
+    public static void payTable(int tableNumber) {
+        String path = "/tables/" + tableNumber + "/pay";
+
+        post(path, null);
+    }
+
     private static String get(String path) {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + path))
@@ -132,6 +140,22 @@ public class OrderClient {
 
         } catch (IOException e) {
             throw new IllegalStateException("Bestellung konnte nicht gelesen werden!", e);
+        }
+    }
+
+    public static BigDecimal getAmount(int tableNumber) {
+        String path = "/tables/" + tableNumber + "/bill";
+        String response = get(path);
+
+        try {
+            JsonNode json = Json.MAPPER.readTree(response);
+            JsonNode amountNode = json.get("amount");
+            BigDecimal amount = amountNode.decimalValue();
+
+            return amount;
+
+        } catch (IOException e) {
+            throw new IllegalStateException("Rechnung konnte nicht gelesen werden!", e);
         }
     }
 }

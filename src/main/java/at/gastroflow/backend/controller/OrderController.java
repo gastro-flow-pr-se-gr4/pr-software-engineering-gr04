@@ -6,6 +6,7 @@ import at.gastroflow.backend.model.Order;
 import at.gastroflow.backend.model.OrderStatus;
 import at.gastroflow.backend.service.OrderService;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,6 +65,25 @@ public class OrderController {
         orderService.save(order);
 
         return orderMapper.toDTO(order);
+    }
+
+    public List<OrderDTO> getUnpaidOrders(int tableNumber) throws SQLException {
+        List<Order> orders = orderService.getUnpaidOrders(tableNumber);
+        List<OrderDTO> orderDTOs = new ArrayList<>();
+
+        for (Order order : orders) {
+            orderDTOs.add(orderMapper.toDTO(order));
+        }
+
+        return orderDTOs;
+    }
+
+    public BigDecimal getAmount(int tableNumber) throws SQLException {
+        return orderService.getAmount(tableNumber);
+    }
+
+    public int payTable(int tableNumber) throws SQLException {
+        return orderService.payTable(tableNumber);
     }
 
 
