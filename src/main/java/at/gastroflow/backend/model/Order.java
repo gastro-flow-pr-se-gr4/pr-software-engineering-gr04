@@ -96,4 +96,12 @@ public class Order extends BaseEntity {
     public boolean isActive() {
         return isOpen() || isPaymentDue();
     }
+
+    public boolean isPaidAndServed() {
+        if (isPaid() && status == OrderStatus.SERVIERT) {
+            return true;
+        } else {
+            return false;
+        }
+    }
 }

@@ -216,15 +216,18 @@ public class OrderDAO {
     }
 
     public int payTable(int tableNumber) throws SQLException {
-        String sql = "UPDATE orders SET paid_at = ? " +
+        String sql = "UPDATE orders SET paid_at = ?, " +
+                "status = CASE WHEN status = ? THEN ? ELSE status END " +
                 "WHERE table_number = ? AND paid_at IS NULL AND status != ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
 
             preparedStatement.setObject(1, LocalDateTime.now());
-            preparedStatement.setInt(2, tableNumber);
-            preparedStatement.setString(3, OrderStatus.STORNIERT.name());
+            preparedStatement.setString(2, OrderStatus.SERVIERT.name());
+            preparedStatement.setString(3, OrderStatus.ABGESCHLOSSEN.name());
+            preparedStatement.setInt(4, tableNumber);
+            preparedStatement.setString(5, OrderStatus.STORNIERT.name());
 
             return preparedStatement.executeUpdate();
         }

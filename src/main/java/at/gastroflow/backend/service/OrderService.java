@@ -96,20 +96,20 @@ public class OrderService {
         if (order == null) {
             throw new IllegalArgumentException("Bestellung nicht gefunden!");
         }
-
         OrderStatus currentStatus = order.getStatus();
-
         if (currentStatus == OrderStatus.NEU && newStatus == OrderStatus.IN_ZUBEREITUNG) {
             order.setStatus(newStatus);
         } else if (currentStatus == OrderStatus.IN_ZUBEREITUNG && newStatus == OrderStatus.FERTIG) {
             order.setStatus(newStatus);
         } else if (currentStatus == OrderStatus.FERTIG && newStatus == OrderStatus.SERVIERT) {
             order.setStatus(newStatus);
-        } else if (currentStatus == OrderStatus.SERVIERT && newStatus == OrderStatus.ABGESCHLOSSEN) {
-            order.setStatus(newStatus);
         } else {
             throw new IllegalArgumentException("Ungültiger Statusübergang!");
         }
+        if (order.isPaidAndServed()) {
+            order.setStatus(OrderStatus.ABGESCHLOSSEN);
+        }
+
         orderDAO.update(order);
     }
 
@@ -141,13 +141,15 @@ public class OrderService {
         if (order.getStatus() == OrderStatus.STORNIERT) {
             throw new IllegalArgumentException("Bestellung wurde storniert!");
         }
-        if (order.getPaidAt() != null) {
+        if (order.isPaid()) {
             throw new IllegalArgumentException("Bestellung wurde bereits bezahlt!");
         }
-
         LocalDateTime paidAt = LocalDateTime.now();
-
         order.setPaidAt(paidAt);
+
+        if (order.isPaidAndServed()) {
+            order.setStatus(OrderStatus.ABGESCHLOSSEN);
+        }
         orderDAO.update(order);
     }
 
@@ -170,19 +172,15 @@ public class OrderService {
             if (product == null) {
                 throw new IllegalArgumentException("Produkt nicht gefunden!");
             }
-
             if (!product.isAvailable()) {
                 throw new IllegalArgumentException("Produkt ist nicht verfügbar!");
             }
-
             if (item.getPrice().compareTo(product.getPrice()) != 0) {
                 throw new IllegalArgumentException("Produktpreis stimmt nicht überein!");
             }
-
             if (!product.getName().equals(item.getProductName())) {
                 throw new IllegalArgumentException("Produktname stimmt nicht überein!");
             }
-
             if (!product.getCategory().equals(item.getCategory())) {
                 throw new IllegalArgumentException("Produktkategorie stimmt nicht überein!");
             }
