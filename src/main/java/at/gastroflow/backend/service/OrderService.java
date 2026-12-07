@@ -262,5 +262,33 @@ public class OrderService {
         return dailyOrders;
     }
 
+    public List<Order> findOrdersForOverview() throws SQLException {
+        List<Order> orders = orderDAO.findAll();
+        List<Order> overviewOrders = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+
+        for (Order order : orders) {
+            if (order.isOpen()
+                    || order.getCreatedAt().toLocalDate().equals(today)) {
+                overviewOrders.add(order);
+            }
+        }
+        return overviewOrders;
+    }
+
+    public List<Integer> getOccupiedTables() throws SQLException {
+        List<Order> orders = findActiveOrders();
+        List<Integer> occupiedTables = new ArrayList<>();
+
+        for (Order order : orders) {
+            int tableNumber = order.getTableNumber();
+
+            if (!occupiedTables.contains(tableNumber)) {
+                occupiedTables.add(tableNumber);
+            }
+        }
+        return occupiedTables;
+    }
+
 
 }

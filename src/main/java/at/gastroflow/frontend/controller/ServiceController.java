@@ -53,12 +53,9 @@ public class ServiceController {
     private String selectedCategory = "Alle";
 
     private final ProductClient productClient = new ProductClient();
-
     private List<OrderDTO> activeOrders = new ArrayList<>();
-
+    private List<Integer> occupiedTables = new ArrayList<>();
     private final Map<Integer, OrderDraft> drafts = new HashMap<>();
-
-
     private boolean ordersAvailable = false;
 
     @FXML
@@ -227,19 +224,11 @@ public class ServiceController {
 
     private void loadActiveOrders() {
         activeOrders = new ArrayList<>();
+        occupiedTables = new ArrayList<>();
 
         try {
-            List<OrderDTO> orders = OrderClient.getAllOrders();
-
-            for (OrderDTO order : orders) {
-                if (order.getStatus() != OrderStatus.STORNIERT
-                        && (order.getStatus() != OrderStatus.ABGESCHLOSSEN
-                        || order.getPaidAt() == null)) {
-
-                    activeOrders.add(order);
-                }
-            }
-
+            activeOrders = OrderClient.getActiveOrders();
+            occupiedTables = OrderClient.getOccupiedTables();
             ordersAvailable = true;
 
         } catch (IllegalStateException e) {
@@ -249,16 +238,14 @@ public class ServiceController {
 
     private String tableStatus(int table) {
         if (!ordersAvailable) {
-            return "unbekannt";
+            return "unknown";
         }
 
-        for (OrderDTO order : activeOrders) {
-            if (order.getTableNumber() == table) {
-                return "besetzt";
-            }
+        if (occupiedTables.contains(table)) {
+            return "besetzt";
+        } else {
+            return "frei";
         }
-
-        return "frei";
     }
 
     private String sizeClass(int seats) {

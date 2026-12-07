@@ -109,8 +109,23 @@ public class OrderController {
         return orderDTOs;
     }
 
+    public List<Integer> getOccupiedTables() throws SQLException {
+        return orderService.getOccupiedTables();
+    }
+
     public List<OrderDTO> getOrdersByDate(LocalDate date) throws SQLException {
         List<Order> orders = orderService.findOrdersByDate(date);
+        List<OrderDTO> orderDTOs = new ArrayList<>();
+
+        for (Order order : orders) {
+            OrderDTO dto = orderMapper.toDTO(order);
+            orderDTOs.add(dto);
+        }
+        return orderDTOs;
+    }
+
+    public List<OrderDTO> getOrdersForOverview() throws SQLException {
+        List<Order> orders = orderService.findOrdersForOverview();
         List<OrderDTO> orderDTOs = new ArrayList<>();
 
         for (Order order : orders) {

@@ -44,7 +44,7 @@ public class KitchenController {
         finishedColumn.getChildren().clear();
 
         try {
-            List<OrderDTO> orders = OrderClient.getAllOrders();
+            List<OrderDTO> orders = OrderClient.getOpenOrders();
 
             for (OrderDTO order : orders) {
                 if (order.getStatus() == OrderStatus.NEU) {

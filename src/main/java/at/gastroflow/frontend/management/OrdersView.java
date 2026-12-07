@@ -2,6 +2,7 @@ package at.gastroflow.frontend.management;
 
 import at.gastroflow.backend.dto.OrderDTO;
 import at.gastroflow.backend.dto.OrderItemDTO;
+import at.gastroflow.backend.model.Order;
 import at.gastroflow.backend.model.OrderStatus;
 import at.gastroflow.frontend.api.OrderClient;
 
@@ -11,6 +12,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Duration;
@@ -38,16 +40,7 @@ public class OrdersView {
         String loadError = null;
 
         try {
-            List<OrderDTO> allOrders = OrderClient.getAllOrders();
-
-            for (OrderDTO order : allOrders) {
-                if (isOpen(order)
-                        || order.getCreatedAt().toLocalDate()
-                        .equals(LocalDate.now())) {
-
-                    orders.add(order);
-                }
-            }
+            orders = OrderClient.getOrdersForOverview();
 
         } catch (IllegalStateException e) {
             loadError = "Bestellungen nicht verfügbar: "

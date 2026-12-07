@@ -113,14 +113,10 @@ public class ApiServer {
         }
     }
 
-    private void handleOrders(HttpExchange exchange, String method,
-                              String path)
-            throws IOException, SQLException {
-
+    private void handleOrders(HttpExchange exchange, String method, String path) throws IOException, SQLException {
         String[] parts = path.split("/");
 
         if (parts.length == 3) {
-
             if (method.equals("GET")) {
                 String query = exchange.getRequestURI().getQuery();
 
@@ -132,6 +128,9 @@ public class ApiServer {
 
                 } else if (query.equals("active=true")) {
                     send(exchange, 200, orderController.getActiveOrders());
+
+                } else if (query.equals("overview=true")) {
+                    send(exchange, 200, orderController.getOrdersForOverview());
 
                 } else if (query.startsWith("date=")) {
                     String dateText = query.substring(5);
@@ -199,20 +198,15 @@ public class ApiServer {
             } else {
                 error(exchange, 404, "Aktion nicht gefunden!");
             }
-
         } else {
             error(exchange, 404, "Adresse nicht gefunden!");
         }
     }
 
-    private void handleProducts(HttpExchange exchange, String method,
-                                String path)
-            throws IOException, SQLException {
-
+    private void handleProducts(HttpExchange exchange, String method, String path) throws IOException, SQLException {
         String[] parts = path.split("/");
 
         if (parts.length == 3) {
-
             if (method.equals("GET")) {
                 send(exchange, 200, productController.getAllProducts());
 
@@ -224,7 +218,6 @@ public class ApiServer {
             } else {
                 error(exchange, 405, "Methode nicht erlaubt!");
             }
-
         } else if (parts.length == 4) {
 
             UUID id = UUID.fromString(parts[3]);
@@ -245,21 +238,17 @@ public class ApiServer {
             } else {
                 error(exchange, 405, "Methode nicht erlaubt!");
             }
-
         } else {
             error(exchange, 404, "Adresse nicht gefunden!");
         }
     }
 
-    private <T> T read(HttpExchange exchange, Class<T> type)
-            throws IOException {
-
+    private <T> T read(HttpExchange exchange, Class<T> type) throws IOException {
         byte[] json = exchange.getRequestBody().readAllBytes();
 
         if (json.length == 0) {
             throw new IllegalArgumentException("Anfrage ist leer!");
         }
-
         try {
             T result = Json.MAPPER.readValue(json, type);
             return result;
@@ -268,9 +257,7 @@ public class ApiServer {
         }
     }
 
-    private void send(HttpExchange exchange, int status, Object body)
-            throws IOException {
-
+    private void send(HttpExchange exchange, int status, Object body) throws IOException {
         byte[] json = Json.MAPPER.writeValueAsBytes(body);
 
         exchange.getResponseHeaders().set(
@@ -284,9 +271,7 @@ public class ApiServer {
         }
     }
 
-    private void error(HttpExchange exchange, int status, String message)
-            throws IOException {
-
+    private void error(HttpExchange exchange, int status, String message) throws IOException {
         if (message == null) {
             message = "Unbekannter Fehler!";
         }
@@ -294,11 +279,16 @@ public class ApiServer {
         send(exchange, status, Map.of("error", message));
     }
 
-    private void handleTables(HttpExchange exchange, String method, String path)
-            throws IOException, SQLException {
-
+    private void handleTables(HttpExchange exchange, String method, String path) throws IOException, SQLException {
         String[] parts = path.split("/");
-
+        if (path.equals("/api/tables/occupied")) {
+            if (method.equals("GET")) {
+                send(exchange, 200, orderController.getOccupiedTables());
+            } else {
+                error(exchange, 405, "Methode nicht erlaubt!");
+            }
+            return;
+        }
         if (parts.length != 5) {
             error(exchange, 404, "Adresse nicht gefunden!");
             return;
@@ -312,7 +302,6 @@ public class ApiServer {
         }
 
         if (action.equals("bill")) {
-
             if (method.equals("GET")) {
                 BigDecimal amount = orderController.getAmount(tableNumber);
                 List<OrderDTO> orders = orderController.getUnpaidOrders(tableNumber);
@@ -328,7 +317,6 @@ public class ApiServer {
             }
 
         } else if (action.equals("pay")) {
-
             if (method.equals("POST")) {
                 int paidOrders = orderController.payTable(tableNumber);
 
@@ -340,7 +328,6 @@ public class ApiServer {
             } else {
                 error(exchange, 405, "Methode nicht erlaubt!");
             }
-
         } else {
             error(exchange, 404, "Aktion nicht gefunden!");
         }

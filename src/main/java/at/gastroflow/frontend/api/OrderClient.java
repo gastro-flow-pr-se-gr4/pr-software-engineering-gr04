@@ -164,8 +164,7 @@ public class OrderClient {
         String response = get("/orders?open=true");
 
         try {
-            return Json.MAPPER.readValue(response,
-                    new TypeReference<List<OrderDTO>>() {});
+            return Json.MAPPER.readValue(response, new TypeReference<List<OrderDTO>>() {});
         } catch (IOException e) {
             throw new IllegalStateException("Bestellungen konnten nicht gelesen werden!", e);
         }
@@ -175,10 +174,19 @@ public class OrderClient {
         String response = get("/orders?active=true");
 
         try {
-            return Json.MAPPER.readValue(response,
-                    new TypeReference<List<OrderDTO>>() {});
+            return Json.MAPPER.readValue(response, new TypeReference<List<OrderDTO>>() {});
         } catch (IOException e) {
             throw new IllegalStateException("Bestellungen konnten nicht gelesen werden!", e);
+        }
+    }
+
+    public static List<Integer> getOccupiedTables() {
+        String response = get("/tables/occupied");
+
+        try {
+            return Json.MAPPER.readValue(response, new TypeReference<List<Integer>>() {});
+        } catch (IOException e) {
+            throw new IllegalStateException("Tischbelegung konnte nicht gelesen werden!", e);
         }
     }
 
@@ -186,12 +194,21 @@ public class OrderClient {
         String response = get("/orders?date=" + date);
 
         try {
-            return Json.MAPPER.readValue(response,
-                    new TypeReference<List<OrderDTO>>() {});
+            return Json.MAPPER.readValue(response, new TypeReference<List<OrderDTO>>() {});
         } catch (IOException e) {
             throw new IllegalStateException("Bestellungen konnten nicht gelesen werden!", e);
         }
     }
 
-    
+    public static List<OrderDTO> getOrdersForOverview() {
+        String response = get("/orders?overview=true");
+
+        try {
+            return Json.MAPPER.readValue(response, new TypeReference<List<OrderDTO>>() {});
+        } catch (IOException e) {
+            throw new IllegalStateException("Bestellungen konnten nicht gelesen werden!", e);
+        }
+    }
+
+
 }

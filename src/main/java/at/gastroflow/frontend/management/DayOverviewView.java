@@ -1,5 +1,7 @@
 package at.gastroflow.frontend.management;
 
+import at.gastroflow.backend.dto.OrderDTO;
+import at.gastroflow.frontend.api.OrderClient;
 import javafx.geometry.Pos;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -14,6 +16,7 @@ import javafx.scene.layout.VBox;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class DayOverviewView {
 
@@ -37,6 +40,23 @@ public class DayOverviewView {
         LocalDate today = LocalDate.now();
         LocalDateTime now = LocalDateTime.now();
 
+        String occupiedTables = "–";
+        String freeTables = "–";
+
+        try {
+            List<OrderDTO> orders = OrderClient.getActiveOrders();
+
+            int occupied = countOccupiedTables(orders);
+            int free = TABLE_COUNT - occupied;
+
+            occupiedTables = String.valueOf(occupied);
+            freeTables = String.valueOf(free);
+
+        } catch (IllegalStateException e) {
+            occupiedTables = "–";
+            freeTables = "–";
+        }
+
         Button reservationButton = new Button("+ Reservierung");
         reservationButton.getStyleClass().add("primary-button");
         reservationButton.setDisable(true);
@@ -59,13 +79,13 @@ public class DayOverviewView {
                         ),
                         Ui.statCard(
                                 "BELEGTE TISCHE",
-                                "–",
-                                "Noch nicht angebunden"
+                                occupiedTables,
+                                "Tische mit aktiven Bestellungen"
                         ),
                         Ui.statCard(
                                 "FREIE TISCHE",
-                                "–",
-                                "Noch nicht angebunden"
+                                freeTables,
+                                "Tische ohne aktive Bestellungen"
                         ),
                         Ui.statCard(
                                 "KOMMENDE RESERVIERUNGEN",
@@ -82,6 +102,21 @@ public class DayOverviewView {
                 timelinePanel(now),
                 listPanel()
         );
+    }
+
+    private int countOccupiedTables(List<OrderDTO> orders) {
+        int occupiedTables = 0;
+
+        for (int table = 1; table <= TABLE_COUNT; table++) {
+            for (OrderDTO order : orders) {
+                if (order.getTableNumber() == table) {
+                    occupiedTables++;
+                    break;
+                }
+            }
+        }
+
+        return occupiedTables;
     }
 
     private Node timelinePanel(LocalDateTime now) {
