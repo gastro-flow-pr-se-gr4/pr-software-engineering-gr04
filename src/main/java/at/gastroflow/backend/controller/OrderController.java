@@ -8,6 +8,7 @@ import at.gastroflow.backend.service.OrderService;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -85,6 +86,41 @@ public class OrderController {
     public int payTable(int tableNumber) throws SQLException {
         return orderService.payTable(tableNumber);
     }
+
+    public List<OrderDTO> getOpenOrders() throws SQLException {
+        List<Order> orders = orderService.findOpenOrders();
+        List<OrderDTO> orderDTOs = new ArrayList<>();
+
+        for (Order order : orders) {
+            OrderDTO dto = orderMapper.toDTO(order);
+            orderDTOs.add(dto);
+        }
+        return orderDTOs;
+    }
+
+    public List<OrderDTO> getActiveOrders() throws SQLException {
+        List<Order> orders = orderService.findActiveOrders();
+        List<OrderDTO> orderDTOs = new ArrayList<>();
+
+        for (Order order : orders) {
+            OrderDTO dto = orderMapper.toDTO(order);
+            orderDTOs.add(dto);
+        }
+        return orderDTOs;
+    }
+
+    public List<OrderDTO> getOrdersByDate(LocalDate date) throws SQLException {
+        List<Order> orders = orderService.findOrdersByDate(date);
+        List<OrderDTO> orderDTOs = new ArrayList<>();
+
+        for (Order order : orders) {
+            OrderDTO dto = orderMapper.toDTO(order);
+            orderDTOs.add(dto);
+        }
+        return orderDTOs;
+    }
+
+
 
 
 }

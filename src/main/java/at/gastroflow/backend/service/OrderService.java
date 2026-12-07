@@ -8,6 +8,7 @@ import at.gastroflow.backend.model.Product;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -224,4 +225,42 @@ public class OrderService {
         }
         return total;
     }
+
+    public List<Order> findOpenOrders() throws SQLException {
+        List<Order> orders = orderDAO.findAll();
+        List<Order> openOrders = new ArrayList<>();
+
+        for (Order order : orders) {
+            if (order.isOpen()) {
+                openOrders.add(order);
+            }
+        }
+        return openOrders;
+    }
+
+    public List<Order> findActiveOrders() throws SQLException {
+        List<Order> orders = orderDAO.findAll();
+        List<Order> activeOrders = new ArrayList<>();
+
+        for (Order order : orders) {
+            if (order.isActive()) {
+                activeOrders.add(order);
+            }
+        }
+        return activeOrders;
+    }
+
+    public List<Order> findOrdersByDate(LocalDate date) throws SQLException {
+        List<Order> orders = orderDAO.findAll();
+        List<Order> dailyOrders = new ArrayList<>();
+
+        for (Order order : orders) {
+            if (order.getCreatedAt().toLocalDate().equals(date)) {
+                dailyOrders.add(order);
+            }
+        }
+        return dailyOrders;
+    }
+
+
 }

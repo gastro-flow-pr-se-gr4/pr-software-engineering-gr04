@@ -19,6 +19,8 @@ import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -120,12 +122,30 @@ public class ApiServer {
         if (parts.length == 3) {
 
             if (method.equals("GET")) {
-                if (exchange.getRequestURI().getQuery() != null) {
-                    error(exchange, 501, "Bestellfilter noch nicht verfügbar!");
-                    return;
-                }
+                String query = exchange.getRequestURI().getQuery();
 
-                send(exchange, 200, orderController.getAllOrders());
+                if (query == null) {
+                    send(exchange, 200, orderController.getAllOrders());
+
+                } else if (query.equals("open=true")) {
+                    send(exchange, 200, orderController.getOpenOrders());
+
+                } else if (query.equals("active=true")) {
+                    send(exchange, 200, orderController.getActiveOrders());
+
+                } else if (query.startsWith("date=")) {
+                    String dateText = query.substring(5);
+
+                    try {
+                        LocalDate date = LocalDate.parse(dateText);
+                        send(exchange, 200, orderController.getOrdersByDate(date));
+                    } catch (DateTimeParseException e) {
+                        error(exchange, 400, "Ungültiges Datum!");
+                    }
+
+                } else {
+                    error(exchange, 400, "Ungültiger Bestellfilter!");
+                }
 
             } else if (method.equals("POST")) {
                 OrderDTO dto = read(exchange, OrderDTO.class);

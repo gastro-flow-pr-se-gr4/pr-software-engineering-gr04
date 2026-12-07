@@ -13,6 +13,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -158,4 +159,39 @@ public class OrderClient {
             throw new IllegalStateException("Rechnung konnte nicht gelesen werden!", e);
         }
     }
+
+    public static List<OrderDTO> getOpenOrders() {
+        String response = get("/orders?open=true");
+
+        try {
+            return Json.MAPPER.readValue(response,
+                    new TypeReference<List<OrderDTO>>() {});
+        } catch (IOException e) {
+            throw new IllegalStateException("Bestellungen konnten nicht gelesen werden!", e);
+        }
+    }
+
+    public static List<OrderDTO> getActiveOrders() {
+        String response = get("/orders?active=true");
+
+        try {
+            return Json.MAPPER.readValue(response,
+                    new TypeReference<List<OrderDTO>>() {});
+        } catch (IOException e) {
+            throw new IllegalStateException("Bestellungen konnten nicht gelesen werden!", e);
+        }
+    }
+
+    public static List<OrderDTO> getOrdersByDate(LocalDate date) {
+        String response = get("/orders?date=" + date);
+
+        try {
+            return Json.MAPPER.readValue(response,
+                    new TypeReference<List<OrderDTO>>() {});
+        } catch (IOException e) {
+            throw new IllegalStateException("Bestellungen konnten nicht gelesen werden!", e);
+        }
+    }
+
+    
 }
