@@ -2,20 +2,16 @@ package at.gastroflow.frontend.management;
 
 import at.gastroflow.backend.dto.OrderDTO;
 import at.gastroflow.backend.dto.OrderItemDTO;
-import at.gastroflow.backend.model.Order;
 import at.gastroflow.backend.model.OrderStatus;
 import at.gastroflow.frontend.api.OrderClient;
-
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
-import java.sql.SQLException;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;

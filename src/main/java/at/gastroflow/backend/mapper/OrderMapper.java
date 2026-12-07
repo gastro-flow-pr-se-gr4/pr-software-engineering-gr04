@@ -51,13 +51,24 @@ public class OrderMapper {
     }
 
     public Order toModel(OrderDTO dto) {
+        if (dto == null) {
+            throw new IllegalArgumentException("Bestellung fehlt!");
+        }
+
         if (dto.getId() == null) {
             throw new IllegalArgumentException("Bestell-ID fehlt!");
+        }
+
+        if (dto.getItems() == null || dto.getItems().isEmpty()) {
+            throw new IllegalArgumentException("Bestellung ist leer!");
         }
 
         List<OrderItem> items = new ArrayList<>();
 
         for (OrderItemDTO itemDTO : dto.getItems()) {
+            if (itemDTO == null) {
+                throw new IllegalArgumentException("Bestellposition fehlt!");
+            }
             OrderItem item = toItemModel(itemDTO);
             items.add(item);
         }
@@ -72,13 +83,18 @@ public class OrderMapper {
     }
 
     private OrderItem toItemModel(OrderItemDTO dto) {
+        String note = dto.getNote();
+        if (note == null) {
+            note = "";
+        }
+
         return new OrderItem(
                 dto.getProductId(),
                 dto.getProductName(),
                 dto.getCategory(),
                 dto.getPrice(),
                 dto.getQuantity(),
-                dto.getNote()
+                note
         );
     }
 }

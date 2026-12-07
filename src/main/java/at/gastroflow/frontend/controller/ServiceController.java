@@ -1,21 +1,5 @@
 package at.gastroflow.frontend.controller;
 
-import javafx.application.Platform;
-import javafx.fxml.FXML;
-import javafx.geometry.HPos;
-import javafx.geometry.Pos;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import javafx.event.ActionEvent;
-import javafx.scene.Node;
-
-import java.math.BigDecimal;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
-
 import at.gastroflow.backend.dto.OrderDTO;
 import at.gastroflow.backend.dto.OrderItemDTO;
 import at.gastroflow.backend.dto.ProductDTO;
@@ -23,6 +7,21 @@ import at.gastroflow.backend.model.OrderStatus;
 import at.gastroflow.frontend.api.OrderClient;
 import at.gastroflow.frontend.api.ProductClient;
 import at.gastroflow.frontend.model.OrderDraft;
+import javafx.application.Platform;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.geometry.HPos;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+
+import java.math.BigDecimal;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class ServiceController {
 
@@ -232,6 +231,8 @@ public class ServiceController {
             ordersAvailable = true;
 
         } catch (IllegalStateException e) {
+            activeOrders.clear();
+            occupiedTables.clear();
             ordersAvailable = false;
         }
     }
@@ -523,6 +524,7 @@ public class ServiceController {
 
         } else {
             sendError.setText(message);
+            sendError.setWrapText(true);
             sendError.setVisible(true);
             sendError.setManaged(true);
         }
@@ -629,8 +631,9 @@ public class ServiceController {
         } catch (IllegalStateException e) {
             paidItems.getChildren().clear();
 
-            Label error = new Label("Rechnung konnte nicht geladen werden!");
+            Label error = new Label(e.getMessage());
             error.getStyleClass().add("error-text");
+            error.setWrapText(true);
 
             paidItems.getChildren().add(error);
             paidTotal.setText("–");
@@ -672,16 +675,12 @@ public class ServiceController {
 
             name.setWrapText(true);
             name.setMaxWidth(Double.MAX_VALUE);
-
             HBox.setHgrow(name, Priority.ALWAYS);
-
-            BigDecimal itemTotal = item.getPrice().multiply(
-                    BigDecimal.valueOf(item.getQuantity())
+            BigDecimal itemTotal = item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())
             );
 
             Label price = new Label(formatPrice(itemTotal));
             price.getStyleClass().add("line-price");
-
             box.getChildren().add(new HBox(12, name, price));
 
             if (item.getNote() != null && !item.getNote().isBlank()) {
@@ -689,26 +688,21 @@ public class ServiceController {
 
                 note.getStyleClass().add("muted");
                 note.setWrapText(true);
-
                 box.getChildren().add(note);
             }
         }
 
         if (order.getStatus() == OrderStatus.FERTIG) {
             Button served = new Button("Serviert");
-
             served.getStyleClass().add("primary-button");
-
             served.setOnAction(event -> {
                 try {
                     OrderClient.changeStatus(
                             order.getId(),
                             OrderStatus.SERVIERT
                     );
-
                     showTables();
                     refresh();
-
                 } catch (IllegalStateException e) {
                     warning(e.getMessage());
                 }
@@ -717,7 +711,38 @@ public class ServiceController {
             box.getChildren().add(served);
         }
 
+        if (order.getPaidAt() == null && order.getStatus() != OrderStatus.STORNIERT && order.getStatus() != OrderStatus.ABGESCHLOSSEN) {
+
+            Button cancel = new Button("Stornieren");
+            cancel.getStyleClass().add("secondary-button");
+            cancel.setOnAction(event -> cancelOrder(order));
+            box.getChildren().add(cancel);
+        }
         return box;
+    }
+
+    private void cancelOrder(OrderDTO order) {
+        Alert alert = new Alert(
+                Alert.AlertType.CONFIRMATION,
+                "Möchtest du Bestellung #" + order.getNumber()
+                        + " wirklich stornieren?",
+                ButtonType.YES,
+                ButtonType.NO
+        );
+
+        ButtonType result = alert.showAndWait().orElse(ButtonType.NO);
+
+        if (result == ButtonType.YES) {
+            try {
+                OrderClient.cancel(order.getId());
+
+                showTables();
+                refresh();
+
+            } catch (IllegalStateException e) {
+                warning(e.getMessage());
+            }
+        }
     }
 
     private String formatPrice(BigDecimal price) {

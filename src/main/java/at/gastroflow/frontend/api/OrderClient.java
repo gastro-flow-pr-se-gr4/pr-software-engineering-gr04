@@ -3,7 +3,6 @@ package at.gastroflow.frontend.api;
 import at.gastroflow.backend.api.Json;
 import at.gastroflow.backend.dto.OrderDTO;
 import at.gastroflow.backend.model.OrderStatus;
-
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -13,22 +12,20 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.time.Duration;
 
 public class OrderClient {
 
     private static final HttpClient HTTP = HttpClient.newHttpClient();
-
     private static String baseUrl = "http://127.0.0.1:8090/api";
 
     public static void useBaseUrl(String url) {
         baseUrl = url;
     }
-
     public static List<OrderDTO> getAllOrders() {
         String response = get("/orders");
 
@@ -121,7 +118,8 @@ public class OrderClient {
             );
 
             if (response.statusCode() >= 400) {
-                throw new IllegalStateException(response.body());
+                String message = getErrorMessage(response.body());
+                throw new IllegalStateException(message);
             }
 
             return response.body();
@@ -133,6 +131,19 @@ public class OrderClient {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Anfrage wurde abgebrochen!", e);
         }
+    }
+
+    private static String getErrorMessage(String response) {
+        try {
+            JsonNode json = Json.MAPPER.readTree(response);
+
+            if (json != null && json.hasNonNull("error")) {
+                return json.get("error").asText();
+            }
+        } catch (IOException e) {
+            return "Fehler bei der Serveranfrage!";
+        }
+        return "Fehler bei der Serveranfrage!";
     }
 
     private static OrderDTO readOrder(String response) {
@@ -150,11 +161,17 @@ public class OrderClient {
 
         try {
             JsonNode json = Json.MAPPER.readTree(response);
+            if (json == null || !json.hasNonNull("amount")) {
+                throw new IllegalStateException("Rechnungsbetrag fehlt!");
+            }
+
             JsonNode amountNode = json.get("amount");
+
+            if (!amountNode.isNumber()) {
+                throw new IllegalStateException("Ungültiger Rechnungsbetrag!");
+            }
             BigDecimal amount = amountNode.decimalValue();
-
             return amount;
-
         } catch (IOException e) {
             throw new IllegalStateException("Rechnung konnte nicht gelesen werden!", e);
         }

@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 
 public class OrderService {
@@ -48,13 +49,21 @@ public class OrderService {
             throw new IllegalArgumentException("Ungültige Gästeanzahl!");
         }
 
-        if (order.getItems().isEmpty()) {
+        if (order.getItems() == null || order.getItems().isEmpty()) {
             throw new IllegalArgumentException("Bestellung ist leer!");
         }
 
         for (OrderItem item : order.getItems()) {
+            if (item == null) {
+                throw new IllegalArgumentException("Bestellposition fehlt!");
+            }
+
             if (item.getQuantity() <= 0) {
                 throw new IllegalArgumentException("Ungültige Menge!");
+            }
+
+            if (item.getQuantity() > 99) {
+                throw new IllegalArgumentException("Maximal 99 Stück erlaubt!");
             }
 
             if (item.getPrice() == null || item.getPrice().compareTo(BigDecimal.ZERO) < 0) {
@@ -69,8 +78,8 @@ public class OrderService {
                 throw new IllegalArgumentException("Produktname fehlt!");
             }
 
-            if (item.getQuantity() > 100) {
-                throw new IllegalArgumentException("Maximal 100 Stück erlaubt!");
+            if (item.getCategory() == null || item.getCategory().isEmpty()) {
+                throw new IllegalArgumentException("Produktkategorie fehlt!");
             }
 
             if (item.getNote() != null && item.getNote().length() > 120) {
@@ -95,7 +104,7 @@ public class OrderService {
         Order order = orderDAO.findById(id);
 
         if (order == null) {
-            throw new IllegalArgumentException("Bestellung nicht gefunden!");
+            throw new NoSuchElementException("Bestellung nicht gefunden!");
         }
         OrderStatus currentStatus = order.getStatus();
         if (currentStatus == OrderStatus.NEU && newStatus == OrderStatus.IN_ZUBEREITUNG) {
@@ -105,7 +114,7 @@ public class OrderService {
         } else if (currentStatus == OrderStatus.FERTIG && newStatus == OrderStatus.SERVIERT) {
             order.setStatus(newStatus);
         } else {
-            throw new IllegalArgumentException("Ungültiger Statusübergang!");
+            throw new IllegalStateException("Ungültiger Statusübergang!");
         }
         if (order.isPaidAndServed()) {
             order.setStatus(OrderStatus.ABGESCHLOSSEN);
@@ -118,16 +127,16 @@ public class OrderService {
         Order order = orderDAO.findById(id);
 
         if (order == null) {
-            throw new IllegalArgumentException("Bestellung nicht gefunden!");
+            throw new NoSuchElementException("Bestellung nicht gefunden!");
         }
         if (order.getStatus() == OrderStatus.ABGESCHLOSSEN) {
-            throw new IllegalArgumentException("Bestellung ist bereits abgeschlossen!");
+            throw new IllegalStateException("Bestellung ist bereits abgeschlossen!");
         }
         if (order.getStatus() == OrderStatus.STORNIERT) {
-            throw new IllegalArgumentException("Bestellung ist bereits storniert!");
+            throw new IllegalStateException("Bestellung ist bereits storniert!");
         }
         if (order.getPaidAt() != null) {
-            throw new IllegalArgumentException("Bestellung wurde bereits bezahlt!");
+            throw new IllegalStateException("Bestellung wurde bereits bezahlt!");
         }
         order.setStatus(OrderStatus.STORNIERT);
         orderDAO.update(order);
@@ -137,13 +146,13 @@ public class OrderService {
         Order order = orderDAO.findById(id);
 
         if (order == null) {
-            throw new IllegalArgumentException("Bestellung nicht gefunden!");
+            throw new NoSuchElementException("Bestellung nicht gefunden!");
         }
         if (order.getStatus() == OrderStatus.STORNIERT) {
-            throw new IllegalArgumentException("Bestellung wurde storniert!");
+            throw new IllegalStateException("Bestellung wurde storniert!");
         }
         if (order.isPaid()) {
-            throw new IllegalArgumentException("Bestellung wurde bereits bezahlt!");
+            throw new IllegalStateException("Bestellung wurde bereits bezahlt!");
         }
         LocalDateTime paidAt = LocalDateTime.now();
         order.setPaidAt(paidAt);
@@ -160,7 +169,7 @@ public class OrderService {
         Order existingOrder = orderDAO.findById(order.getId());
 
         if (existingOrder != null) {
-            throw new IllegalArgumentException("Bestellung wurde bereits gespeichert!");
+            throw new IllegalStateException("Bestellung wurde bereits gespeichert!");
         }
         checkProducts(order);
         orderDAO.save(order);
@@ -174,7 +183,7 @@ public class OrderService {
                 throw new IllegalArgumentException("Produkt nicht gefunden!");
             }
             if (!product.isAvailable()) {
-                throw new IllegalArgumentException("Produkt ist nicht verfügbar!");
+                throw new IllegalStateException("Produkt ist nicht verfügbar!");
             }
             if (item.getPrice().compareTo(product.getPrice()) != 0) {
                 throw new IllegalArgumentException("Produktpreis stimmt nicht überein!");
@@ -196,7 +205,7 @@ public class OrderService {
         int paidOrders = orderDAO.payTable(tableNumber);
 
         if (paidOrders == 0) {
-            throw new IllegalArgumentException("Keine offenen Rechnungen vorhanden!");
+            throw new IllegalStateException("Keine offenen Rechnungen vorhanden!");
         }
 
         return paidOrders;

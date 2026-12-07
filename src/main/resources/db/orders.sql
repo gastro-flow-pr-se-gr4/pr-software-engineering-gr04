@@ -22,3 +22,7 @@ CREATE TABLE IF NOT EXISTS order_items (
 
 ALTER TABLE order_items
     ADD COLUMN IF NOT EXISTS product_id UUID;
+
+UPDATE orders
+SET status = 'ABGESCHLOSSEN'
+WHERE status = 'SERVIERT' AND paid_at IS NOT NULL;

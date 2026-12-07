@@ -1,9 +1,8 @@
 package at.gastroflow.frontend.model;
 
-import at.gastroflow.backend.dto.ProductDTO;
 import at.gastroflow.backend.dto.OrderDTO;
+import at.gastroflow.backend.dto.ProductDTO;
 import at.gastroflow.backend.model.OrderStatus;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
