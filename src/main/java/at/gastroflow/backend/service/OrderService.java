@@ -1,185 +1,303 @@
 package at.gastroflow.backend.service;
 
 import at.gastroflow.backend.dao.OrderDAO;
-import at.gastroflow.backend.dto.CreateOrderRequest;
-import at.gastroflow.backend.dto.OrderItemDTO;
-import at.gastroflow.backend.model.Course;
 import at.gastroflow.backend.model.Order;
 import at.gastroflow.backend.model.OrderItem;
 import at.gastroflow.backend.model.OrderStatus;
+import at.gastroflow.backend.model.Product;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
 public class OrderService {
 
-    public static final int MAX_QUANTITY = 99;
-    public static final int MAX_NOTE_LENGTH = 500;
+    private final OrderDAO orderDAO = new OrderDAO();
+    private final ProductService productService = new ProductService();
 
-    private final OrderDAO orderDAO;
-    private final CourseService courseService;
-
-    public OrderService() {
-        this(new OrderDAO(), new CourseService());
-    }
-
-    public OrderService(OrderDAO orderDAO, CourseService courseService) {
-        this.orderDAO = orderDAO;
-        this.courseService = courseService;
-    }
-
-    public synchronized List<Order> createOrder(CreateOrderRequest request) throws SQLException {
-        if (request == null || request.items() == null || request.items().isEmpty()) {
-            throw new IllegalArgumentException("Die Bestellung ist leer. Bitte zuerst ein Produkt auswählen.");
-        }
-        if (request.table() < 1) {
-            throw new IllegalArgumentException("Bitte einen gültigen Tisch wählen.");
-        }
-        if (request.guests() < 0) {
-            throw new IllegalArgumentException("Die Anzahl der Gäste darf nicht negativ sein.");
-        }
-        if (request.id() != null && orderDAO.existsSubmission(request.id())) {
-            throw new IllegalStateException("Diese Bestellung wurde bereits an die Küche gesendet.");
-        }
-
-        Map<Course, List<OrderItem>> byCourse = new EnumMap<>(Course.class);
-        for (OrderItemDTO item : request.items()) {
-            OrderItem checked = checkItem(item);
-            byCourse.computeIfAbsent(courseService.getCourse(checked.getCategory()), c -> new ArrayList<>()).add(checked);
-        }
-
-        String waiter = request.waiter() == null || request.waiter().isBlank() ? "Service" : request.waiter().trim();
-        UUID submission = request.id() != null ? request.id() : UUID.randomUUID();
-        LocalDateTime now = LocalDateTime.now();
-
-        List<Order> orders = new ArrayList<>();
-        byCourse.forEach((course, items) -> {
-            int guests = orders.isEmpty() ? request.guests() : 0;
-            Order order = new Order(null, request.table(), waiter, now, guests, items);
-            order.setCourse(course);
-            order.setSubmissionId(submission);
-            orders.add(order);
-        });
-        orderDAO.saveAll(orders);
-        return orders;
-    }
-
-    private OrderItem checkItem(OrderItemDTO item) {
-        if (item == null || item.productName() == null || item.productName().isBlank()) {
-            throw new IllegalArgumentException("Eine Position hat keinen Produktnamen.");
-        }
-        String name = item.productName().trim();
-        if (item.quantity() < 1 || item.quantity() > MAX_QUANTITY) {
-            throw new IllegalArgumentException("Die Menge von " + name + " muss zwischen 1 und " + MAX_QUANTITY + " liegen.");
-        }
-        if (item.unitPrice() == null || item.unitPrice().compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("Der Preis von " + name + " ist ungültig.");
-        }
-        String note = item.note() == null ? "" : item.note().trim().replaceAll("\\s*\\R\\s*", ", ");
-        if (note.length() > MAX_NOTE_LENGTH) {
-            throw new IllegalArgumentException("Der Sonderwunsch zu " + name + " ist zu lang.");
-        }
-        return new OrderItem(name, item.category(), item.unitPrice(), item.quantity(), note);
-    }
-
-    public List<Order> getAllOrders() throws SQLException {
+    public List<Order> findAll() throws SQLException {
         return orderDAO.findAll();
     }
 
-    public Order getOrder(UUID id) throws SQLException {
-        Order order = orderDAO.findById(id);
+    public Order findById(UUID id) throws SQLException {
+        return orderDAO.findById(id);
+    }
+
+    private void checkOrder(Order order) {
         if (order == null) {
-            throw new NoSuchElementException("Diese Bestellung gibt es nicht.");
+            throw new IllegalArgumentException("Bestellung fehlt!");
         }
-        return order;
-    }
 
-    public List<Order> getOpenOrders() throws SQLException {
-        return orderDAO.findActive().stream().filter(Order::isOpen).toList();
-    }
-
-    public List<Order> getActiveOrders() throws SQLException {
-        return orderDAO.findActive();
-    }
-
-    public List<Order> getActiveOrders(int table) throws SQLException {
-        return orderDAO.findActive().stream().filter(order -> order.getTableNumber() == table).toList();
-    }
-
-    public List<Order> getUnpaidOrders(int table) throws SQLException {
-        return getActiveOrders(table).stream().filter(Order::isPaymentDue).toList();
-    }
-
-    public List<Order> getOrdersOn(LocalDate date) throws SQLException {
-        return orderDAO.findSince(date.atStartOfDay()).stream()
-                .filter(order -> order.getCreatedAt().toLocalDate().equals(date))
-                .toList();
-    }
-
-    public BigDecimal getAmountDue(int table) throws SQLException {
-        return sum(getUnpaidOrders(table));
-    }
-
-    public boolean isTableOccupied(int table) throws SQLException {
-        return !getActiveOrders(table).isEmpty();
-    }
-
-    public synchronized BigDecimal payTable(int table) throws SQLException {
-        List<Order> unpaid = getUnpaidOrders(table);
-        if (unpaid.isEmpty()) {
-            throw new IllegalStateException("Für Tisch " + table + " ist nichts zu bezahlen.");
+        if (order.getId() == null) {
+            throw new IllegalArgumentException("Bestell-ID fehlt!");
         }
-        orderDAO.markPaid(unpaid.stream().map(Order::getId).toList(), LocalDateTime.now());
-        return sum(unpaid);
+
+        if (order.getTableNumber() <= 0) {
+            throw new IllegalArgumentException("Ungültige Tischnummer!");
+        }
+
+        if (order.getWaiter() == null || order.getWaiter().isEmpty()) {
+            throw new IllegalArgumentException("Kellner fehlt!");
+        }
+
+        if (order.getGuests() <= 0) {
+            throw new IllegalArgumentException("Ungültige Gästeanzahl!");
+        }
+
+        if (order.getItems() == null || order.getItems().isEmpty()) {
+            throw new IllegalArgumentException("Bestellung ist leer!");
+        }
+
+        for (OrderItem item : order.getItems()) {
+            if (item == null) {
+                throw new IllegalArgumentException("Bestellposition fehlt!");
+            }
+
+            if (item.getQuantity() <= 0) {
+                throw new IllegalArgumentException("Ungültige Menge!");
+            }
+
+            if (item.getQuantity() > 99) {
+                throw new IllegalArgumentException("Maximal 99 Stück erlaubt!");
+            }
+
+            if (item.getPrice() == null || item.getPrice().compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("Ungültiger Preis!");
+            }
+
+            if (item.getProductId() == null) {
+                throw new IllegalArgumentException("Produkt-ID fehlt!");
+            }
+
+            if (item.getProductName() == null || item.getProductName().isEmpty()) {
+                throw new IllegalArgumentException("Produktname fehlt!");
+            }
+
+            if (item.getCategory() == null || item.getCategory().isEmpty()) {
+                throw new IllegalArgumentException("Produktkategorie fehlt!");
+            }
+
+            if (item.getNote() != null && item.getNote().length() > 120) {
+                throw new IllegalArgumentException("Sonderwunsch ist zu lang!");
+            }
+        }
     }
 
-    public synchronized Order changeStatus(UUID id, OrderStatus target) throws SQLException {
-        Order order = getOrder(id);
-        if (target == null || target == OrderStatus.NEU || target == OrderStatus.STORNIERT) {
-            throw new IllegalArgumentException("Dieser Status kann so nicht gesetzt werden.");
+    public BigDecimal calculateTotal(Order order) {
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (OrderItem item : order.getItems()) {
+            BigDecimal price = item.getPrice();
+            int quantity = item.getQuantity();
+            BigDecimal totalPrice = price.multiply(BigDecimal.valueOf(quantity));
+            total = total.add(totalPrice);
         }
-        boolean drinkServed = !order.isKitchenOrder() && order.getStatus() == OrderStatus.NEU
-                && target == OrderStatus.ABGESCHLOSSEN;
-        if (!drinkServed && order.getStatus().next() != target) {
-            throw new IllegalStateException("Bestellung #" + order.getNumber() + " ist „" + order.getStatus()
-                    + "“ und kann nicht auf „" + target + "“ gesetzt werden.");
-        }
-        orderDAO.updateStatus(id, target);
-        order.setStatus(target);
-        return order;
+        return total;
     }
 
-    public synchronized Order cancel(UUID id) throws SQLException {
-        Order order = getOrder(id);
-        if (!order.isOpen()) {
-            throw new IllegalStateException("Nur offene Bestellungen können storniert werden.");
+    public void changeStatus(UUID id, OrderStatus newStatus) throws SQLException {
+        Order order = orderDAO.findById(id);
+
+        if (order == null) {
+            throw new NoSuchElementException("Bestellung nicht gefunden!");
+        }
+        OrderStatus currentStatus = order.getStatus();
+        if (currentStatus == OrderStatus.NEU && newStatus == OrderStatus.IN_ZUBEREITUNG) {
+            order.setStatus(newStatus);
+        } else if (currentStatus == OrderStatus.IN_ZUBEREITUNG && newStatus == OrderStatus.FERTIG) {
+            order.setStatus(newStatus);
+        } else if (currentStatus == OrderStatus.FERTIG && newStatus == OrderStatus.SERVIERT) {
+            order.setStatus(newStatus);
+        } else {
+            throw new IllegalStateException("Ungültiger Statusübergang!");
+        }
+        if (order.isPaidAndServed()) {
+            order.setStatus(OrderStatus.ABGESCHLOSSEN);
+        }
+
+        orderDAO.update(order);
+    }
+
+    public void cancelOrder(UUID id) throws SQLException {
+        Order order = orderDAO.findById(id);
+
+        if (order == null) {
+            throw new NoSuchElementException("Bestellung nicht gefunden!");
+        }
+        if (order.getStatus() == OrderStatus.ABGESCHLOSSEN) {
+            throw new IllegalStateException("Bestellung ist bereits abgeschlossen!");
+        }
+        if (order.getStatus() == OrderStatus.STORNIERT) {
+            throw new IllegalStateException("Bestellung ist bereits storniert!");
+        }
+        if (order.getPaidAt() != null) {
+            throw new IllegalStateException("Bestellung wurde bereits bezahlt!");
+        }
+        order.setStatus(OrderStatus.STORNIERT);
+        orderDAO.update(order);
+    }
+
+    public void payOrder(UUID id) throws SQLException {
+        Order order = orderDAO.findById(id);
+
+        if (order == null) {
+            throw new NoSuchElementException("Bestellung nicht gefunden!");
+        }
+        if (order.getStatus() == OrderStatus.STORNIERT) {
+            throw new IllegalStateException("Bestellung wurde storniert!");
         }
         if (order.isPaid()) {
-            throw new IllegalStateException("Bereits bezahlte Bestellungen können nicht storniert werden.");
+            throw new IllegalStateException("Bestellung wurde bereits bezahlt!");
         }
-        orderDAO.updateStatus(id, OrderStatus.STORNIERT);
-        order.setStatus(OrderStatus.STORNIERT);
-        return order;
+        LocalDateTime paidAt = LocalDateTime.now();
+        order.setPaidAt(paidAt);
+
+        if (order.isPaidAndServed()) {
+            order.setStatus(OrderStatus.ABGESCHLOSSEN);
+        }
+        orderDAO.update(order);
     }
 
-    public static boolean canServe(Order order) {
-        return order.getStatus() == OrderStatus.FERTIG
-                || (!order.isKitchenOrder() && order.getStatus() == OrderStatus.NEU);
+    public void save(Order order) throws SQLException {
+        checkOrder(order);
+
+        Order existingOrder = orderDAO.findById(order.getId());
+
+        if (existingOrder != null) {
+            throw new IllegalStateException("Bestellung wurde bereits gespeichert!");
+        }
+        checkProducts(order);
+        orderDAO.save(order);
     }
 
-    OrderDAO dao() {
-        return orderDAO;
+    private void checkProducts(Order order) throws SQLException {
+        for (OrderItem item : order.getItems()) {
+            Product product = productService.getProductById(item.getProductId());
+
+            if (product == null) {
+                throw new IllegalArgumentException("Produkt nicht gefunden!");
+            }
+            if (!product.isAvailable()) {
+                throw new IllegalStateException("Produkt ist nicht verfügbar!");
+            }
+            if (item.getPrice().compareTo(product.getPrice()) != 0) {
+                throw new IllegalArgumentException("Produktpreis stimmt nicht überein!");
+            }
+            if (!product.getName().equals(item.getProductName())) {
+                throw new IllegalArgumentException("Produktname stimmt nicht überein!");
+            }
+            if (!product.getCategory().equals(item.getCategory())) {
+                throw new IllegalArgumentException("Produktkategorie stimmt nicht überein!");
+            }
+        }
     }
 
-    private BigDecimal sum(List<Order> orders) {
-        return orders.stream().map(Order::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+    public int payTable(int tableNumber) throws SQLException {
+        if (tableNumber <= 0) {
+            throw new IllegalArgumentException("Ungültige Tischnummer!");
+        }
+
+        int paidOrders = orderDAO.payTable(tableNumber);
+
+        if (paidOrders == 0) {
+            throw new IllegalStateException("Keine offenen Rechnungen vorhanden!");
+        }
+
+        return paidOrders;
     }
+
+    public List<Order> getUnpaidOrders(int tableNumber) throws SQLException {
+        List<Order> orders = orderDAO.findAll();
+        List<Order> unpaidOrders = new ArrayList<>();
+
+        for (Order order : orders) {
+            if (order.getTableNumber() == tableNumber
+                    && order.isPaymentDue()) {
+                unpaidOrders.add(order);
+            }
+        }
+
+        return unpaidOrders;
+    }
+
+    public BigDecimal getAmount(int tableNumber) throws SQLException {
+        BigDecimal total = BigDecimal.ZERO;
+        List<Order> orders = getUnpaidOrders(tableNumber);
+
+        for (Order order : orders) {
+            total = total.add(calculateTotal(order));
+        }
+        return total;
+    }
+
+    public List<Order> findOpenOrders() throws SQLException {
+        List<Order> orders = orderDAO.findAll();
+        List<Order> openOrders = new ArrayList<>();
+
+        for (Order order : orders) {
+            if (order.isOpen()) {
+                openOrders.add(order);
+            }
+        }
+        return openOrders;
+    }
+
+    public List<Order> findActiveOrders() throws SQLException {
+        List<Order> orders = orderDAO.findAll();
+        List<Order> activeOrders = new ArrayList<>();
+
+        for (Order order : orders) {
+            if (order.isActive()) {
+                activeOrders.add(order);
+            }
+        }
+        return activeOrders;
+    }
+
+    public List<Order> findOrdersByDate(LocalDate date) throws SQLException {
+        List<Order> orders = orderDAO.findAll();
+        List<Order> dailyOrders = new ArrayList<>();
+
+        for (Order order : orders) {
+            if (order.getCreatedAt().toLocalDate().equals(date)) {
+                dailyOrders.add(order);
+            }
+        }
+        return dailyOrders;
+    }
+
+    public List<Order> findOrdersForOverview() throws SQLException {
+        List<Order> orders = orderDAO.findAll();
+        List<Order> overviewOrders = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+
+        for (Order order : orders) {
+            if (order.isOpen()
+                    || order.getCreatedAt().toLocalDate().equals(today)) {
+                overviewOrders.add(order);
+            }
+        }
+        return overviewOrders;
+    }
+
+    public List<Integer> getOccupiedTables() throws SQLException {
+        List<Order> orders = findActiveOrders();
+        List<Integer> occupiedTables = new ArrayList<>();
+
+        for (Order order : orders) {
+            int tableNumber = order.getTableNumber();
+
+            if (!occupiedTables.contains(tableNumber)) {
+                occupiedTables.add(tableNumber);
+            }
+        }
+        return occupiedTables;
+    }
+
+
 }

@@ -1,12 +1,9 @@
 package at.gastroflow.backend.model;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 public class Order extends BaseEntity {
 
@@ -18,17 +15,20 @@ public class Order extends BaseEntity {
     private final List<OrderItem> items;
     private OrderStatus status;
     private LocalDateTime paidAt;
-    private Course course = Course.HAUPTSPEISE;
-    private boolean kitchenClosed = false;
-    private UUID submissionId;
 
-    public Order(UUID id, int tableNumber, String waiter, LocalDateTime createdAt, int guests, List<OrderItem> items) {
-        this(id, 0, tableNumber, waiter, createdAt, guests, items, OrderStatus.NEU, null);
+    public Order(UUID id, int tableNumber, String waiter, int guests, List<OrderItem> items) {
+        super(id);
+        this.tableNumber = tableNumber;
+        this.waiter = waiter;
+        this.createdAt = LocalDateTime.now();
+        this.guests = guests;
+        this.items = new ArrayList<>(items);
+        this.status = OrderStatus.NEU;
     }
 
     public Order(UUID id, int number, int tableNumber, String waiter, LocalDateTime createdAt, int guests,
                  List<OrderItem> items, OrderStatus status, LocalDateTime paidAt) {
-        super(id == null ? UUID.randomUUID() : id);
+        super(id);
         this.number = number;
         this.tableNumber = tableNumber;
         this.waiter = waiter;
@@ -41,10 +41,6 @@ public class Order extends BaseEntity {
 
     public int getNumber() {
         return number;
-    }
-
-    public void setNumber(int number) {
-        this.number = number;
     }
 
     public int getTableNumber() {
@@ -64,12 +60,14 @@ public class Order extends BaseEntity {
     }
 
     public List<OrderItem> getItems() {
-        return Collections.unmodifiableList(items);
+        return items;
     }
 
     public OrderStatus getStatus() {
         return status;
     }
+
+    public void setNumber(int number){ this.number = number; }
 
     public void setStatus(OrderStatus status) {
         this.status = status;
@@ -81,34 +79,6 @@ public class Order extends BaseEntity {
 
     public void setPaidAt(LocalDateTime paidAt) {
         this.paidAt = paidAt;
-    }
-
-    public Course getCourse() {
-        return course;
-    }
-
-    public void setCourse(Course course) {
-        this.course = course == null ? Course.HAUPTSPEISE : course;
-    }
-
-    public boolean isKitchenOrder() {
-        return course.isKitchen();
-    }
-
-    public boolean isKitchenClosed() {
-        return kitchenClosed;
-    }
-
-    public void setKitchenClosed(boolean kitchenClosed) {
-        this.kitchenClosed = kitchenClosed;
-    }
-
-    public UUID getSubmissionId() {
-        return submissionId;
-    }
-
-    public void setSubmissionId(UUID submissionId) {
-        this.submissionId = submissionId;
     }
 
     public boolean isPaid() {
@@ -127,14 +97,11 @@ public class Order extends BaseEntity {
         return isOpen() || isPaymentDue();
     }
 
-    public BigDecimal getTotal() {
-        return items.stream().map(OrderItem::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    public String getNoteText() {
-        return items.stream()
-                .filter(item -> !item.getNote().isBlank())
-                .map(item -> item.getQuantity() + "× " + item.getProductName() + ": " + item.getNote())
-                .collect(Collectors.joining("\n"));
+    public boolean isPaidAndServed() {
+        if (isPaid() && status == OrderStatus.SERVIERT) {
+            return true;
+        } else {
+            return false;
+        }
     }
 }

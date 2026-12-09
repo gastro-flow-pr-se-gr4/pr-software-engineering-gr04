@@ -1,58 +1,81 @@
 package at.gastroflow.backend.dto;
 
-import at.gastroflow.backend.model.Course;
 import at.gastroflow.backend.model.OrderStatus;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
-public record OrderDTO(UUID id, int number, int table, String waiter, LocalDateTime createdAt, int guests,
-                       OrderStatus status, LocalDateTime paidAt, List<OrderItemDTO> items,
-                       BigDecimal total, String note, Course course, boolean kitchenClosed) {
+public class OrderDTO {
 
-    @JsonIgnore
-    public boolean isKitchenOrder() {
-        return course != null && course.isKitchen();
+    private UUID id;
+    private int number;
+    private int tableNumber;
+    private String waiter;
+    private LocalDateTime createdAt;
+    private int guests;
+    private OrderStatus status;
+    private LocalDateTime paidAt;
+    private List<OrderItemDTO> items;
+    private BigDecimal total;
+
+    public OrderDTO() {
     }
 
-    @JsonIgnore
-    public boolean canServe() {
-        return status == OrderStatus.FERTIG || (!isKitchenOrder() && status == OrderStatus.NEU);
+    public OrderDTO(UUID id, int number, int tableNumber, String waiter,
+                    LocalDateTime createdAt, int guests, OrderStatus status,
+                    LocalDateTime paidAt, List<OrderItemDTO> items,
+                    BigDecimal total) {
+        this.id = id;
+        this.number = number;
+        this.tableNumber = tableNumber;
+        this.waiter = waiter;
+        this.createdAt = createdAt;
+        this.guests = guests;
+        this.status = status;
+        this.paidAt = paidAt;
+        this.items = items;
+        this.total = total;
     }
 
-    @JsonIgnore
-    public boolean isPaid() {
-        return paidAt != null;
+    public UUID getId() {
+        return id;
     }
 
-    @JsonIgnore
-    public boolean isOpen() {
-        return status != OrderStatus.ABGESCHLOSSEN && status != OrderStatus.STORNIERT;
+    public int getNumber() {
+        return number;
     }
 
-    @JsonIgnore
-    public boolean isPaymentDue() {
-        return !isPaid() && status != OrderStatus.STORNIERT;
+    public int getTableNumber() {
+        return tableNumber;
     }
 
-    @JsonIgnore
-    public boolean isActive() {
-        return isOpen() || isPaymentDue();
+    public String getWaiter() {
+        return waiter;
     }
 
-    @JsonIgnore
-    public String getItemsText() {
-        return items.stream().map(item -> item.quantity() + "× " + item.productName())
-                .collect(Collectors.joining(", "));
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
     }
 
-    @JsonIgnore
-    public long getMinutesSinceCreated(LocalDateTime now) {
-        return Math.max(0, Duration.between(createdAt, now).toMinutes());
+    public int getGuests() {
+        return guests;
+    }
+
+    public OrderStatus getStatus() {
+        return status;
+    }
+
+    public LocalDateTime getPaidAt() {
+        return paidAt;
+    }
+
+    public List<OrderItemDTO> getItems() {
+        return items;
+    }
+
+    public BigDecimal getTotal() {
+        return total;
     }
 }

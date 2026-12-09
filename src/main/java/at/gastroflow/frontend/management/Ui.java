@@ -269,6 +269,7 @@ public final class Ui {
             case NEU -> "orange";
             case IN_ZUBEREITUNG -> "blue";
             case FERTIG -> "green";
+            case SERVIERT -> "green";
             case ABGESCHLOSSEN -> "gray";
             case STORNIERT -> "red";
         };

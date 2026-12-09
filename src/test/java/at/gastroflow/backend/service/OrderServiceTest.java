@@ -1,188 +1,242 @@
 package at.gastroflow.backend.service;
 
-import at.gastroflow.backend.dto.CreateOrderRequest;
-import at.gastroflow.backend.dto.OrderItemDTO;
 import at.gastroflow.backend.model.Order;
-import at.gastroflow.backend.model.OrderStatus;
-import org.junit.jupiter.api.BeforeEach;
+import at.gastroflow.backend.model.OrderItem;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
-import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OrderServiceTest {
 
-    private InMemoryOrderDAO dao;
-    private OrderService service;
+    private final OrderService orderService = new OrderService();
 
-    private static final OrderItemDTO BURGER = item("Classic Burger", "14.90", 1, "");
-    private static final OrderItemDTO COLA = item("Coca-Cola 0,33 l", "3.50", 1, "");
-
-    @BeforeEach
-    void setUp() {
-        dao = new InMemoryOrderDAO();
-        service = new OrderService(dao, new CourseService(new InMemoryCourseDAO()));
+    private OrderItem createItem(String price, int quantity) {
+        return new OrderItem(
+                UUID.randomUUID(),
+                "Wiener Schnitzel",
+                "Speisen",
+                new BigDecimal(price),
+                quantity,
+                ""
+        );
     }
 
-    private static OrderItemDTO item(String name, String price, int quantity, String note) {
-        return new OrderItemDTO(name, "Test", new BigDecimal(price), quantity, note);
-    }
-
-    private Order send(int table, OrderItemDTO... items) throws SQLException {
-        List<Order> orders = service.createOrder(new CreateOrderRequest(UUID.randomUUID(), table, "Service", 1, List.of(items)));
-        assertEquals(1, orders.size(), "Testhilfe nur für Produkte eines Gangs");
-        return orders.get(0);
-    }
-
-    @Test
-    void createOrderSavesAllItems() throws SQLException {
-        Order order = send(1, item("Classic Burger", "14.90", 2, " ohne Zwiebeln "), COLA);
-
-        assertEquals(OrderStatus.NEU, order.getStatus());
-        assertEquals(10001, order.getNumber());
-        assertEquals(2, order.getItems().size());
-        assertEquals(new BigDecimal("33.30"), order.getTotal());
-        assertEquals("2× Classic Burger: ohne Zwiebeln", order.getNoteText());
-        assertEquals(List.of(order), service.getOpenOrders());
+    private Order createOrder(List<OrderItem> items) {
+        return new Order(
+                UUID.randomUUID(),
+                4,
+                "Service",
+                2,
+                items
+        );
     }
 
     @Test
-    void lineBreaksInANoteStayOnOneLine() throws SQLException {
-        Order order = send(1, item("Classic Burger", "14.90", 1, "ohne Zwiebeln\n\n  extra Käse"));
+    void calculateTotal() {
+        List<OrderItem> items = new ArrayList<>();
+        items.add(createItem("14.50", 2));
+        items.add(createItem("3.50", 1));
 
-        assertEquals("1× Classic Burger: ohne Zwiebeln, extra Käse", order.getNoteText());
+        Order order = createOrder(items);
+        assertEquals(new BigDecimal("32.50"), orderService.calculateTotal(order));
     }
 
     @Test
-    void emptyOrderIsRejected() {
-        assertThrows(IllegalArgumentException.class,
-                () -> service.createOrder(new CreateOrderRequest(UUID.randomUUID(), 1, "Service", 1, List.of())));
-        assertEquals(0, dao.saveCalls);
+    void calculateEmptyTotal() {
+        Order order = createOrder(new ArrayList<>());
+        assertEquals(BigDecimal.ZERO, orderService.calculateTotal(order));
     }
 
     @Test
-    void invalidTableQuantityOrPriceIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> send(0, BURGER));
-        assertThrows(IllegalArgumentException.class, () -> send(1, item("Classic Burger", "14.90", 0, "")));
-        assertThrows(IllegalArgumentException.class, () -> send(1, item("Classic Burger", "14.90", 100, "")));
-        assertThrows(IllegalArgumentException.class, () -> send(1, item("Classic Burger", "-1", 1, "")));
-        assertThrows(IllegalArgumentException.class, () -> send(1, item(" ", "1", 1, "")));
-        assertEquals(0, dao.saveCalls);
+    void emptyOrder() {
+        Order order = createOrder(new ArrayList<>());
+
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
     }
 
     @Test
-    void sameOrderCannotBeSentTwice() throws SQLException {
-        CreateOrderRequest request = new CreateOrderRequest(UUID.randomUUID(), 1, "Service", 1, List.of(BURGER));
-        service.createOrder(request);
-
-        assertThrows(IllegalStateException.class, () -> service.createOrder(request));
-        assertEquals(1, service.getAllOrders().size());
+    void invalidTableNumber() {
+        Order order = new Order(
+                UUID.randomUUID(),
+                0,
+                "Service",
+                2,
+                List.of(createItem("14.50", 1))
+        );
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
     }
 
     @Test
-    void orderRunsFromNewToServed() throws SQLException {
-        Order order = send(1, BURGER);
+    void missingWaiter() {
+        Order order = new Order(
+                UUID.randomUUID(),
+                4,
+                "",
+                2,
+                List.of(createItem("14.50", 1))
+        );
 
-        service.changeStatus(order.getId(), OrderStatus.IN_ZUBEREITUNG);
-        service.changeStatus(order.getId(), OrderStatus.FERTIG);
-        Order served = service.changeStatus(order.getId(), OrderStatus.ABGESCHLOSSEN);
-
-        assertEquals(OrderStatus.ABGESCHLOSSEN, served.getStatus());
-        assertTrue(service.getOpenOrders().isEmpty());
-        assertFalse(served.isPaid());
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
     }
 
     @Test
-    void stepsCannotBeSkippedOrRepeated() throws SQLException {
-        Order order = send(1, BURGER);
-
-        assertThrows(IllegalStateException.class, () -> service.changeStatus(order.getId(), OrderStatus.FERTIG));
-        assertThrows(IllegalStateException.class, () -> service.changeStatus(order.getId(), OrderStatus.ABGESCHLOSSEN));
-        assertThrows(IllegalArgumentException.class, () -> service.changeStatus(order.getId(), OrderStatus.STORNIERT));
-
-        service.changeStatus(order.getId(), OrderStatus.IN_ZUBEREITUNG);
-        assertThrows(IllegalStateException.class, () -> service.changeStatus(order.getId(), OrderStatus.IN_ZUBEREITUNG));
-        assertEquals(OrderStatus.IN_ZUBEREITUNG, service.getOrder(order.getId()).getStatus());
+    void invalidGuests() {
+        Order order = new Order(
+                UUID.randomUUID(),
+                4,
+                "Service",
+                0,
+                List.of(createItem("14.50", 1))
+        );
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
     }
 
     @Test
-    void unknownOrderIsReported() {
-        assertThrows(NoSuchElementException.class, () -> service.getOrder(UUID.randomUUID()));
+    void invalidQuantity() {
+        Order order = createOrder(
+                List.of(createItem("14.50", 0))
+        );
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
     }
 
     @Test
-    void sentOrdersStayOnTheBillOfTheirTable() throws SQLException {
-        Order first = send(9, BURGER);
-        Order second = send(9, item("Coca-Cola 0,33 l", "3.50", 2, ""));
-        send(10, BURGER);
-
-        assertEquals(List.of(first.getId(), second.getId()),
-                service.getUnpaidOrders(9).stream().map(Order::getId).toList());
-        assertEquals(new BigDecimal("21.90"), service.getAmountDue(9));
-        assertTrue(service.isTableOccupied(9));
+    void quantityTooHigh() {
+        Order order = createOrder(
+                List.of(createItem("14.50", 100))
+        );
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
     }
 
     @Test
-    void payingClearsTheBillAndFreesTheTable() throws SQLException {
-        Order order = send(9, BURGER);
-        service.changeStatus(order.getId(), OrderStatus.IN_ZUBEREITUNG);
-        service.changeStatus(order.getId(), OrderStatus.FERTIG);
-        service.changeStatus(order.getId(), OrderStatus.ABGESCHLOSSEN);
-
-        assertEquals(new BigDecimal("14.90"), service.payTable(9));
-
-        assertTrue(service.getOrder(order.getId()).isPaid());
-        assertEquals(BigDecimal.ZERO, service.getAmountDue(9));
-        assertFalse(service.isTableOccupied(9));
+    void negativePrice() {
+        Order order = createOrder(
+                List.of(createItem("-5.00", 1))
+        );
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
     }
 
     @Test
-    void readyFoodStaysWhenTheTablePays() throws SQLException {
-        Order order = send(9, BURGER);
-        service.changeStatus(order.getId(), OrderStatus.IN_ZUBEREITUNG);
-        service.changeStatus(order.getId(), OrderStatus.FERTIG);
+    void missingProductId() {
+        OrderItem item = new OrderItem(
+                null,
+                "Wiener Schnitzel",
+                "Speisen",
+                new BigDecimal("14.50"),
+                1,
+                ""
+        );
 
-        service.payTable(9);
-
-        assertEquals(OrderStatus.FERTIG, service.getOrder(order.getId()).getStatus());
-        assertTrue(service.isTableOccupied(9));
-        service.changeStatus(order.getId(), OrderStatus.ABGESCHLOSSEN);
-        assertFalse(service.isTableOccupied(9));
+        Order order = createOrder(List.of(item));
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
     }
 
     @Test
-    void tableCannotBePaidTwiceOrWhenEmpty() throws SQLException {
-        assertThrows(IllegalStateException.class, () -> service.payTable(9));
-        send(9, BURGER);
-        service.payTable(9);
-        assertThrows(IllegalStateException.class, () -> service.payTable(9));
+    void missingProductName() {
+        OrderItem item = new OrderItem(
+                UUID.randomUUID(),
+                "",
+                "Speisen",
+                new BigDecimal("14.50"),
+                1,
+                ""
+        );
+
+        Order order = createOrder(List.of(item));
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
     }
 
     @Test
-    void cancelledOrdersAreNotOnTheBill() throws SQLException {
-        Order order = send(9, BURGER);
-        service.cancel(order.getId());
+    void noteTooLong() {
+        OrderItem item = new OrderItem(
+                UUID.randomUUID(),
+                "Wiener Schnitzel",
+                "Speisen",
+                new BigDecimal("14.50"),
+                1,
+                "a".repeat(121)
+        );
 
-        assertEquals(BigDecimal.ZERO, service.getAmountDue(9));
-        assertFalse(service.isTableOccupied(9));
-        assertThrows(IllegalStateException.class, () -> service.cancel(order.getId()));
-        assertThrows(IllegalStateException.class, () -> service.changeStatus(order.getId(), OrderStatus.IN_ZUBEREITUNG));
+        Order order = createOrder(List.of(item));
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
     }
 
     @Test
-    void paidOrderCannotBeCancelled() throws SQLException {
-        Order order = send(9, BURGER);
-        service.payTable(9);
+    void blankProductName() {
+        OrderItem item = new OrderItem(
+                UUID.randomUUID(),
+                "   ",
+                "Speisen",
+                new BigDecimal("14.50"),
+                1,
+                ""
+        );
 
-        assertThrows(IllegalStateException.class, () -> service.cancel(order.getId()));
-        assertEquals(OrderStatus.NEU, service.getOrder(order.getId()).getStatus());
+        Order order = createOrder(List.of(item));
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
+    }
+
+    @Test
+    void missingCategory() {
+        OrderItem item = new OrderItem(
+                UUID.randomUUID(),
+                "Wiener Schnitzel",
+                null,
+                new BigDecimal("14.50"),
+                1,
+                ""
+        );
+
+        Order order = createOrder(List.of(item));
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
+    }
+
+    @Test
+    void blankCategory() {
+        OrderItem item = new OrderItem(
+                UUID.randomUUID(),
+                "Wiener Schnitzel",
+                "   ",
+                new BigDecimal("14.50"),
+                1,
+                ""
+        );
+
+        Order order = createOrder(List.of(item));
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
+    }
+
+    @Test
+    void missingOrderItem() {
+        List<OrderItem> items = new ArrayList<>();
+        items.add(null);
+
+        Order order = createOrder(items);
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
+    }
+
+    @Test
+    void missingOrder() {
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(null));
+    }
+
+    @Test
+    void missingPrice() {
+        OrderItem item = new OrderItem(
+                UUID.randomUUID(),
+                "Wiener Schnitzel",
+                "Speisen",
+                null,
+                1,
+                ""
+        );
+
+        Order order = createOrder(List.of(item));
+        assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
     }
 }

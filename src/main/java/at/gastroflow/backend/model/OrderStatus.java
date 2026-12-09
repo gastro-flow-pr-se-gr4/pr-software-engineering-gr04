@@ -5,6 +5,7 @@ public enum OrderStatus {
     NEU("Neu"),
     IN_ZUBEREITUNG("In Zubereitung"),
     FERTIG("Fertig"),
+    SERVIERT("Serviert"),
     ABGESCHLOSSEN("Abgeschlossen"),
     STORNIERT("Storniert");
 
@@ -12,15 +13,6 @@ public enum OrderStatus {
 
     OrderStatus(String label) {
         this.label = label;
-    }
-
-    public OrderStatus next() {
-        return switch (this) {
-            case NEU -> IN_ZUBEREITUNG;
-            case IN_ZUBEREITUNG -> FERTIG;
-            case FERTIG -> ABGESCHLOSSEN;
-            default -> null;
-        };
     }
 
     @Override
