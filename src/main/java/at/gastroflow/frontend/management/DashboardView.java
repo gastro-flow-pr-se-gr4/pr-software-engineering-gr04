@@ -1,5 +1,14 @@
 package at.gastroflow.frontend.management;
 
+import java.math.BigDecimal;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.format.TextStyle;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+
+import at.gastroflow.frontend.api.OrderClient;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.chart.BarChart;
@@ -11,13 +20,6 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
-
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.format.TextStyle;
-import java.util.List;
-import java.util.Locale;
-import java.util.function.Consumer;
 
 public class DashboardView {
 
@@ -38,6 +40,16 @@ public class DashboardView {
     private void render() {
 
         LocalDate today = LocalDate.now();
+
+        String revenueText = "–";
+
+        try {
+            BigDecimal revenue = OrderClient.getDailyRevenue(today);
+            revenueText = String.format("%.2f €", revenue);
+        } catch (IllegalStateException e) {
+            // wenn backend nicht läuft dann nur strich
+        }
+
         LocalDate weekStart = today.with(DayOfWeek.MONDAY);
 
         String monthName = today.getMonth()
@@ -57,8 +69,8 @@ public class DashboardView {
                 Ui.cards(
                         Ui.statCard(
                                 "UMSATZ HEUTE",
-                                "–",
-                                "Alle Bestellungen von heute"
+                                revenueText,
+                                "Bezahlte Bestellungen von heute"
                         ),
                         Ui.statCard(
                                 "UMSATZ DIESE WOCHE",

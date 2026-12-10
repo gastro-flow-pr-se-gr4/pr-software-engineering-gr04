@@ -227,5 +227,15 @@ public class OrderClient {
         }
     }
 
+    public static BigDecimal getDailyRevenue(LocalDate date) {
+        String response = get("/revenue?date=" + date);
 
+        try {
+            JsonNode json = Json.MAPPER.readTree(response);
+            BigDecimal revenue = json.get("revenue").decimalValue();
+            return revenue;
+        } catch (IOException e) {
+            throw new IllegalStateException("Umsatz konnte nicht gelesen werden!", e);
+        }
+    }
 }
