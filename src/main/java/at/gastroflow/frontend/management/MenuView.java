@@ -19,6 +19,8 @@ import javafx.scene.control.Alert;
 import java.math.BigDecimal;
 import javafx.scene.control.ComboBox;
 import java.util.ArrayList;
+import java.net.ConnectException;
+import java.net.http.HttpTimeoutException;
 
 public class MenuView {
 
@@ -283,9 +285,7 @@ public class MenuView {
                 alert.showAndWait();
 
             } catch (Exception e) {
-                Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setContentText(e.getMessage());
-                alert.showAndWait();
+                showError(e);
             }
         }
     }
@@ -364,9 +364,7 @@ public class MenuView {
                 alert.showAndWait();
 
             } catch (Exception e) {
-                Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setContentText(e.getMessage());
-                alert.showAndWait();
+                showError(e);
             }
         }
     }
@@ -387,15 +385,37 @@ public class MenuView {
                 render();
 
             } catch (Exception e) {
-                Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setContentText(e.getMessage());
-                alert.showAndWait();
+                showError(e);
             }
         }
     }
 
     private void loadProducts() throws IOException, InterruptedException {
         products = productClient.getAllProducts();
+    }
+
+    private void showError(Exception e) {
+
+        String message;
+
+        if (e instanceof ConnectException) {
+            message = "Das Backend ist nicht erreichbar.";
+        } else if (e instanceof HttpTimeoutException) {
+            message = "Der Server antwortet nicht rechtzeitig.";
+        } else if (e instanceof InterruptedException) {
+            Thread.currentThread().interrupt();
+            message = "Die Anfrage wurde unterbrochen.";
+        } else if (e.getMessage() == null || e.getMessage().isBlank()) {
+            message = "Ein unbekannter Fehler ist aufgetreten.";
+        } else {
+            message = e.getMessage();
+        }
+
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Fehler");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 
 
