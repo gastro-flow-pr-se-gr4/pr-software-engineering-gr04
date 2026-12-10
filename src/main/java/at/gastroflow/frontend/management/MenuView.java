@@ -21,6 +21,7 @@ import javafx.scene.control.ComboBox;
 import java.util.ArrayList;
 import java.net.ConnectException;
 import java.net.http.HttpTimeoutException;
+import javafx.event.ActionEvent;
 
 public class MenuView {
 
@@ -252,6 +253,20 @@ public class MenuView {
                 ButtonType.CANCEL
         );
 
+        Button okButton = (Button) dialog.getDialogPane()
+                .lookupButton(ButtonType.OK);
+
+        okButton.addEventFilter(ActionEvent.ACTION, event -> {
+
+            boolean valid = checkInput(
+                    nameField.getText(),
+                    priceField.getText()
+            );
+            if (!valid) {
+                event.consume();
+            }
+        });
+
         if (dialog.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
 
             try {
@@ -418,5 +433,33 @@ public class MenuView {
         alert.showAndWait();
     }
 
+    private boolean checkInput(String name, String priceText) {
 
+        if (name.isBlank()) {
+            showMessage("Bitte einen Produktnamen eingeben!");
+            return false;
+        }
+
+        try {
+            BigDecimal price = new BigDecimal(priceText.replace(",", "."));
+
+            if (price.compareTo(BigDecimal.ZERO) <= 0) {
+                showMessage("Der Preis muss größer als 0 sein!");
+                return false;
+            }
+
+        } catch (NumberFormatException e) {
+            showMessage("Bitte einen gültigen Preis eingeben!");
+            return false;
+        }
+
+        return true;
+    }
+
+    private void showMessage(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Fehler");
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
 }
