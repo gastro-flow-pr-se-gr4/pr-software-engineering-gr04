@@ -258,16 +258,10 @@ public class MenuView {
 
         okButton.addEventFilter(ActionEvent.ACTION, event -> {
 
-            boolean valid = checkInput(
-                    nameField.getText(),
-                    priceField.getText()
-            );
-            if (!valid) {
+            if (!checkInput(nameField.getText(), priceField.getText())) {
                 event.consume();
+                return;
             }
-        });
-
-        if (dialog.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
 
             try {
                 String name = nameField.getText();
@@ -294,15 +288,14 @@ public class MenuView {
                 selectedCategory = category;
                 render();
 
-            } catch (NumberFormatException e) {
-                Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setContentText("Bitte einen gültigen Preis eingeben!");
-                alert.showAndWait();
-
             } catch (Exception e) {
+                event.consume();
                 showError(e);
             }
-        }
+        });
+
+        dialog.showAndWait();
+
     }
 
     private void editProduct(ProductDTO product) {
@@ -348,7 +341,15 @@ public class MenuView {
                 ButtonType.CANCEL
         );
 
-        if (dialog.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+        Button okButton = (Button) dialog.getDialogPane()
+                .lookupButton(ButtonType.OK);
+
+        okButton.addEventFilter(ActionEvent.ACTION, event -> {
+
+            if (!checkInput(nameField.getText(), priceField.getText())) {
+                event.consume();
+                return;
+            }
 
             try {
                 String name = nameField.getText();
@@ -370,18 +371,13 @@ public class MenuView {
                 );
 
                 productClient.updateProduct(updatedProduct);
-
                 render();
-
-            } catch (NumberFormatException e) {
-                Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setContentText("Bitte einen gültigen Preis eingeben!");
-                alert.showAndWait();
-
             } catch (Exception e) {
+                event.consume();
                 showError(e);
             }
-        }
+        });
+        dialog.showAndWait();
     }
 
     private void deleteProduct(ProductDTO product) {
