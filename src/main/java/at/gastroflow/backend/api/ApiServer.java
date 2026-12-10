@@ -1,17 +1,5 @@
 package at.gastroflow.backend.api;
 
-import at.gastroflow.backend.controller.OrderController;
-import at.gastroflow.backend.controller.ProductController;
-import at.gastroflow.backend.dao.OrderDAO;
-import at.gastroflow.backend.dao.ProductDAO;
-import at.gastroflow.backend.dto.OrderDTO;
-import at.gastroflow.backend.dto.ProductDTO;
-import at.gastroflow.backend.model.OrderStatus;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
-
 import java.io.IOException;
 import java.io.OutputStream;
 import java.math.BigDecimal;
@@ -23,6 +11,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+import at.gastroflow.backend.controller.OrderController;
+import at.gastroflow.backend.controller.ProductController;
+import at.gastroflow.backend.dao.OrderDAO;
+import at.gastroflow.backend.dao.ProductDAO;
+import at.gastroflow.backend.dto.OrderDTO;
+import at.gastroflow.backend.dto.ProductDTO;
+import at.gastroflow.backend.model.OrderStatus;
 
 public class ApiServer {
 
@@ -45,15 +46,13 @@ public class ApiServer {
         }
 
         server = HttpServer.create(
-                new InetSocketAddress(HOST, port), 0
-        );
+                new InetSocketAddress(HOST, port), 0);
 
         server.createContext("/api", this::handle);
         server.start();
 
         return server.getAddress().getPort();
     }
-
 
     public void stop() {
         if (server != null) {
@@ -86,6 +85,9 @@ public class ApiServer {
 
             } else if (path.equals("/api/products") || path.startsWith("/api/products/")) {
                 handleProducts(exchange, method, path);
+
+            } else if (path.equals("/api/revenue")) {
+                handleRevenue(exchange, method);
 
             } else {
                 error(exchange, 404, "Adresse nicht gefunden!");
@@ -259,8 +261,7 @@ public class ApiServer {
         byte[] json = Json.MAPPER.writeValueAsBytes(body);
 
         exchange.getResponseHeaders().set(
-                "Content-Type", "application/json; charset=utf-8"
-        );
+                "Content-Type", "application/json; charset=utf-8");
 
         exchange.sendResponseHeaders(status, json.length);
 
@@ -307,8 +308,7 @@ public class ApiServer {
                 send(exchange, 200, Map.of(
                         "tableNumber", tableNumber,
                         "amount", amount,
-                        "orders", orders
-                ));
+                        "orders", orders));
 
             } else {
                 error(exchange, 405, "Methode nicht erlaubt!");
@@ -320,8 +320,7 @@ public class ApiServer {
 
                 send(exchange, 200, Map.of(
                         "tableNumber", tableNumber,
-                        "paidOrders", paidOrders
-                ));
+                        "paidOrders", paidOrders));
 
             } else {
                 error(exchange, 405, "Methode nicht erlaubt!");
@@ -330,4 +329,35 @@ public class ApiServer {
             error(exchange, 404, "Aktion nicht gefunden!");
         }
     }
+
+    private void handleRevenue(HttpExchange exchange, String method) throws IOException, SQLException {
+        if (!method.equals("GET")) {
+            error(exchange, 405, "Methode nicht erlaubt!");
+            return;
+        }
+
+        String query = exchange.getRequestURI().getQuery();
+
+        if (query == null || !query.startsWith("date=")) {
+            error(exchange, 400, "Datum fehlt!");
+            return;
+        }
+
+        String dateText = query.substring(5);
+        LocalDate date;
+
+        try {
+            date = LocalDate.parse(dateText);
+        } catch (DateTimeParseException e) {
+            error(exchange, 400, "Ungültiges Datum!");
+            return;
+        }
+
+        BigDecimal revenue = orderController.getDailyRevenue(date);
+
+        send(exchange, 200, Map.of(
+                "date", date.toString(),
+                "revenue", revenue));
+    }
+
 }
