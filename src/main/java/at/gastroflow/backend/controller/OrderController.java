@@ -1,11 +1,5 @@
 package at.gastroflow.backend.controller;
 
-import at.gastroflow.backend.dto.OrderDTO;
-import at.gastroflow.backend.mapper.OrderMapper;
-import at.gastroflow.backend.model.Order;
-import at.gastroflow.backend.model.OrderStatus;
-import at.gastroflow.backend.service.OrderService;
-
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -13,6 +7,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
+
+import at.gastroflow.backend.dto.OrderDTO;
+import at.gastroflow.backend.mapper.OrderMapper;
+import at.gastroflow.backend.model.Order;
+import at.gastroflow.backend.model.OrderStatus;
+import at.gastroflow.backend.service.OrderService;
 
 public class OrderController {
 
@@ -83,6 +83,10 @@ public class OrderController {
         return orderService.getAmount(tableNumber);
     }
 
+    public BigDecimal getDailyRevenue(LocalDate date) throws SQLException {
+        return orderService.getDailyRevenue(date);
+    }
+
     public int payTable(int tableNumber) throws SQLException {
         return orderService.payTable(tableNumber);
     }
@@ -134,8 +138,5 @@ public class OrderController {
         }
         return orderDTOs;
     }
-
-
-
 
 }
