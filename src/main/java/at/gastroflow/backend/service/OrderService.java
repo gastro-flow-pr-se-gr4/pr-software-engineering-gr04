@@ -235,6 +235,23 @@ public class OrderService {
         return total;
     }
 
+    public BigDecimal getDailyRevenue(LocalDate date) throws SQLException {
+        List<Order> orders = orderDAO.findAll();
+        BigDecimal revenue = BigDecimal.ZERO;
+
+        for (Order order : orders) {
+            if (order.isPaid()) {
+                LocalDate paidDay = order.getPaidAt().toLocalDate();
+
+                if (paidDay.equals(date)) {
+                    BigDecimal total = calculateTotal(order);
+                    revenue = revenue.add(total);
+                }
+            }
+        }
+        return revenue;
+    }
+
     public List<Order> findOpenOrders() throws SQLException {
         List<Order> orders = orderDAO.findAll();
         List<Order> openOrders = new ArrayList<>();
