@@ -1,5 +1,6 @@
 package at.gastroflow.frontend.management;
 
+import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -11,7 +12,6 @@ import javafx.scene.layout.VBox;
 import at.gastroflow.frontend.api.ProductClient;
 import at.gastroflow.backend.dto.ProductDTO;
 import java.util.List;
-import java.io.IOException;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
@@ -31,6 +31,10 @@ public class MenuView {
     private final ProductClient productClient = new ProductClient();
     private List<ProductDTO> products = new ArrayList<>();
     private boolean loadingFailed = false;
+    private boolean firstLoad = true;
+    private boolean loading = false;
+    private VBox productRows;
+    private Button productButton;
 
     public Node build() {
         render();
@@ -43,7 +47,8 @@ public class MenuView {
         categoryButton.getStyleClass().add("secondary-button");
         categoryButton.setDisable(true);
 
-        Button productButton = new Button("+ Produkt");
+        productButton = new Button("+ Produkt");
+        productButton.setDisable(loading);
         productButton.getStyleClass().add("primary-button");
         productButton.setOnAction(event -> addProduct());
 
@@ -112,6 +117,7 @@ public class MenuView {
         searchField.setPrefWidth(240);
 
         VBox rows = new VBox(12);
+        productRows = rows;
 
         searchField.textProperty().addListener(
                 (obs, oldText, newText) -> {
@@ -120,15 +126,18 @@ public class MenuView {
                 }
         );
 
-        loadProducts();
-        fillProductRows(rows);
+        if (firstLoad) {
+            firstLoad = false;
+            loadProducts(rows);
+        } else {
+            fillProductRows(rows);
+        }
 
         Button refreshButton = new Button("Aktualisieren");
         refreshButton.getStyleClass().add("secondary-button");
 
         refreshButton.setOnAction(event -> {
-            loadProducts();
-            fillProductRows(rows);
+            loadProducts(rows);
         });
 
         HBox top = new HBox(12, searchField, refreshButton);
@@ -161,6 +170,13 @@ public class MenuView {
     private void fillProductRows(VBox rows) {
 
         rows.getChildren().clear();
+
+        if (loading) {
+            rows.getChildren().add(
+                    Ui.muted("Produkte werden geladen...")
+            );
+            return;
+        }
 
         if (loadingFailed) {
             rows.getChildren().add(
@@ -294,6 +310,7 @@ public class MenuView {
 
                 search = "";
                 selectedCategory = category;
+                firstLoad = true;
                 render();
 
             } catch (Exception e) {
@@ -379,6 +396,7 @@ public class MenuView {
                 );
 
                 productClient.updateProduct(updatedProduct);
+                firstLoad = true;
                 render();
             } catch (Exception e) {
                 event.consume();
@@ -401,6 +419,7 @@ public class MenuView {
             try {
                 productClient.deleteProduct(product.getId());
 
+                firstLoad = true;
                 render();
 
             } catch (Exception e) {
@@ -409,16 +428,46 @@ public class MenuView {
         }
     }
 
-    private void loadProducts() {
+    private void loadProducts(VBox rows) {
 
-        try {
-            products = productClient.getAllProducts();
-            loadingFailed = false;
-
-        } catch (Exception e) {
-            products.clear();
-            loadingFailed = true;
+        if (loading) {
+            fillProductRows(rows);
+            return;
         }
+
+        loading = true;
+        productButton.setDisable(true);
+        fillProductRows(rows);
+
+        Thread thread = new Thread(() -> {
+            try {
+                List<ProductDTO> loadedProducts = productClient.getAllProducts();
+
+                Platform.runLater(() -> {
+                    products = loadedProducts;
+                    loadingFailed = false;
+                    loading = false;
+                    productButton.setDisable(false);
+                    fillProductRows(productRows);
+                });
+
+            } catch (Exception e) {
+                if (e instanceof InterruptedException) {
+                    Thread.currentThread().interrupt();
+                }
+
+                Platform.runLater(() -> {
+                    products = new ArrayList<>();
+                    loadingFailed = true;
+                    loading = false;
+                    productButton.setDisable(false);
+                    fillProductRows(productRows);
+                });
+            }
+        });
+
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private void showError(Exception e) {
