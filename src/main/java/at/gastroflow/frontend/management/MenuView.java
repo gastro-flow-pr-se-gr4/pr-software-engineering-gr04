@@ -30,6 +30,7 @@ public class MenuView {
     private String selectedCategory = "Alle Produkte";
     private final ProductClient productClient = new ProductClient();
     private List<ProductDTO> products = new ArrayList<>();
+    private boolean loadingFailed = false;
 
     public Node build() {
         render();
@@ -119,18 +120,18 @@ public class MenuView {
                 }
         );
 
-        try {
+        loadProducts();
+        fillProductRows(rows);
+
+        Button refreshButton = new Button("Aktualisieren");
+        refreshButton.getStyleClass().add("secondary-button");
+
+        refreshButton.setOnAction(event -> {
             loadProducts();
             fillProductRows(rows);
-        } catch (Exception e) {
-            products.clear();
-            rows.getChildren().add(
-                    Ui.muted("Produkte konnten nicht geladen werden.")
-            );
-        }
+        });
 
-        HBox top = new HBox(12, searchField);
-
+        HBox top = new HBox(12, searchField, refreshButton);
         top.setAlignment(Pos.CENTER_LEFT);
 
         VBox panel = Ui.panel(
@@ -160,6 +161,13 @@ public class MenuView {
     private void fillProductRows(VBox rows) {
 
         rows.getChildren().clear();
+
+        if (loadingFailed) {
+            rows.getChildren().add(
+                    Ui.muted("Produkte konnten nicht geladen werden.")
+            );
+            return;
+        }
 
         for (ProductDTO product : products) {
 
@@ -401,8 +409,16 @@ public class MenuView {
         }
     }
 
-    private void loadProducts() throws IOException, InterruptedException {
-        products = productClient.getAllProducts();
+    private void loadProducts() {
+
+        try {
+            products = productClient.getAllProducts();
+            loadingFailed = false;
+
+        } catch (Exception e) {
+            products.clear();
+            loadingFailed = true;
+        }
     }
 
     private void showError(Exception e) {
