@@ -495,20 +495,16 @@ public class MenuView {
     }
 
     private boolean checkInput(String name, String priceText) {
-
         if (name.isBlank()) {
             showMessage("Bitte einen Produktnamen eingeben!");
             return false;
         }
-
         try {
             BigDecimal price = new BigDecimal(priceText.replace(",", "."));
-
-            if (price.compareTo(BigDecimal.ZERO) <= 0) {
-                showMessage("Der Preis muss größer als 0 sein!");
+            if (price.compareTo(BigDecimal.ZERO) < 0) {
+                showMessage("Der Preis darf nicht negativ sein!");
                 return false;
             }
-
         } catch (NumberFormatException e) {
             showMessage("Bitte einen gültigen Preis eingeben!");
             return false;
