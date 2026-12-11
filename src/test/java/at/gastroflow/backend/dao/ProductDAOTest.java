@@ -105,9 +105,15 @@ public class ProductDAOTest {
 
     @Test
     public void testUnavailableProduct() throws SQLException {
-        product.setAvailable(false);
-        productDAO.save(product);
+        product = new Product(
+                "Pizza",
+                new BigDecimal("9.90"),
+                "Mit Tomaten",
+                false,
+                "Speisen"
+        );
 
+        productDAO.save(product);
         Product saved = productDAO.findById(product.getId());
         assertNotNull(saved);
         assertFalse(saved.isAvailable());
@@ -116,12 +122,20 @@ public class ProductDAOTest {
     @Test
     public void testUpdateAvailability() throws SQLException {
         productDAO.save(product);
-        product.setAvailable(false);
-        productDAO.update(product);
 
-        Product updated = productDAO.findById(product.getId());
-        assertNotNull(updated);
-        assertFalse(updated.isAvailable());
+        Product updated = new Product(
+                product.getId(),
+                product.getName(),
+                product.getPrice(),
+                product.getDescription(),
+                false,
+                product.getCategory()
+        );
+
+        productDAO.update(updated);
+        Product found = productDAO.findById(product.getId());
+        assertNotNull(found);
+        assertFalse(found.isAvailable());
     }
 
     @Test
