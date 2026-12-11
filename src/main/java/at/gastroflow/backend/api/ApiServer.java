@@ -220,7 +220,12 @@ public class ApiServer {
             }
         } else if (parts.length == 4) {
 
-            UUID id = UUID.fromString(parts[3]);
+            UUID id;
+            try {
+                id = UUID.fromString(parts[3]);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Ungültige Produkt-ID!");
+            }
 
             if (method.equals("GET")) {
                 send(exchange, 200, productController.getProduct(id));

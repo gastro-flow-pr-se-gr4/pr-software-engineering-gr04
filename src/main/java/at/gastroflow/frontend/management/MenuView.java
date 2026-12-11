@@ -499,10 +499,20 @@ public class MenuView {
             showMessage("Bitte einen Produktnamen eingeben!");
             return false;
         }
+
+        if (name.length() > 50) {
+            showMessage("Der Produktname darf maximal 50 Zeichen enthalten!");
+            return false;
+        }
+
         try {
             BigDecimal price = new BigDecimal(priceText.replace(",", "."));
-            if (price.compareTo(BigDecimal.ZERO) < 0) {
-                showMessage("Der Preis darf nicht negativ sein!");
+            if (price.compareTo(new BigDecimal("99999999.99")) > 0) {
+                showMessage("Der Preis ist zu hoch!");
+                return false;
+            }
+            if (price.stripTrailingZeros().scale() > 2) {
+                showMessage("Der Preis darf maximal zwei Nachkommastellen haben!");
                 return false;
             }
         } catch (NumberFormatException e) {

@@ -149,7 +149,6 @@ public class ProductServiceTest {
                 true,
                 ""
         );
-
         assertThrows(IllegalArgumentException.class, () -> {
             productService.saveProduct(product);
         });
@@ -182,7 +181,6 @@ public class ProductServiceTest {
                 true,
                 "Getränke"
         );
-
         assertDoesNotThrow(() -> productService.checkProduct(product));
     }
 
@@ -196,7 +194,6 @@ public class ProductServiceTest {
                 true,
                 "Getränke"
         );
-
         assertDoesNotThrow(() -> productService.checkProduct(product));
     }
 
@@ -211,7 +208,55 @@ public class ProductServiceTest {
                 true,
                 "Desserts"
         );
-
         assertDoesNotThrow(() -> productService.checkProduct(product));
     }
+
+    @Test
+    public void testMaximumNameLength() {
+        ProductService productService = new ProductService();
+
+        Product product = new Product(
+                "A".repeat(50),
+                new BigDecimal("5.00"),
+                "Testprodukt",
+                true,
+                "Speisen"
+        );
+        assertDoesNotThrow(() -> {
+            productService.checkProduct(product);
+        });
+    }
+
+    @Test
+    public void testValidDecimalPlaces() {
+        ProductService productService = new ProductService();
+
+        Product product = new Product(
+                "Pizza",
+                new BigDecimal("5.99"),
+                "Testprodukt",
+                true,
+                "Speisen"
+        );
+        assertDoesNotThrow(() -> {
+            productService.checkProduct(product);
+        });
+    }
+
+    @Test
+    public void testPriceWithTrailingZeros() {
+        ProductService productService = new ProductService();
+
+        Product product = new Product(
+                "Pizza",
+                new BigDecimal("5.9900"),
+                "Testprodukt",
+                true,
+                "Speisen"
+        );
+        assertDoesNotThrow(() -> {
+            productService.checkProduct(product);
+        });
+    }
 }
+

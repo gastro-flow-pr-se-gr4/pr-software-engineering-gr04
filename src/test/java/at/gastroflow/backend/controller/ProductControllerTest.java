@@ -102,7 +102,7 @@ public class ProductControllerTest {
     public void testCreateProduct() throws SQLException {
         ProductDTO product = new ProductDTO(
                 null,
-                "Testpizza",
+                "Pizza",
                 new BigDecimal("10.00"),
                 "Mit Tomaten",
                 true,
@@ -114,7 +114,7 @@ public class ProductControllerTest {
         assertNotNull(productId);
 
         ProductDTO found = productController.getProduct(productId);
-        assertEquals("Testpizza", found.getName());
+        assertEquals("Pizza", found.getName());
         assertEquals(new BigDecimal("10.00"), found.getPrice());
         assertEquals("Speisen", found.getCategory());
         assertTrue(found.isAvailable());
@@ -124,7 +124,7 @@ public class ProductControllerTest {
     public void testUpdateProduct() throws SQLException {
         ProductDTO product = new ProductDTO(
                 null,
-                "Testpizza",
+                "Pizza",
                 new BigDecimal("10.00"),
                 "Mit Tomaten",
                 true,
@@ -135,7 +135,7 @@ public class ProductControllerTest {
         productId = saved.getId();
         ProductDTO updated = new ProductDTO(
                 productId,
-                "Testpizza Spezial",
+                "Pizza Spezial",
                 new BigDecimal("12.00"),
                 "Mit Käse",
                 false,
@@ -145,7 +145,7 @@ public class ProductControllerTest {
         productController.updateProduct(productId, updated);
         ProductDTO found = productController.getProduct(productId);
 
-        assertEquals("Testpizza Spezial", found.getName());
+        assertEquals("Pizza Spezial", found.getName());
         assertEquals(new BigDecimal("12.00"), found.getPrice());
         assertFalse(found.isAvailable());
     }
@@ -154,7 +154,7 @@ public class ProductControllerTest {
     public void testDeleteProduct() throws SQLException {
         ProductDTO product = new ProductDTO(
                 null,
-                "Testpizza",
+                "Pizza",
                 new BigDecimal("10.00"),
                 "Mit Tomaten",
                 true,
@@ -192,7 +192,7 @@ public class ProductControllerTest {
     public void testGetAllProducts() throws SQLException {
         ProductDTO product = new ProductDTO(
                 null,
-                "Testpizza",
+                "Pizza",
                 new BigDecimal("10.00"),
                 "Mit Tomaten",
                 true,

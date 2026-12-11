@@ -100,6 +100,8 @@ public class ApiServerTest {
                 HttpResponse.BodyHandlers.ofString()
         );
         assertEquals(400, response.statusCode());
+        JsonNode body = Json.MAPPER.readTree(response.body());
+        assertEquals("Ungültige Produkt-ID!", body.get("error").asText());
     }
 
     @Test
@@ -121,7 +123,7 @@ public class ApiServerTest {
     public void testCreateProduct() throws Exception {
         String json = """
             {
-                "name": "Testpizza",
+                "name": "Pizza",
                 "price": 10.00,
                 "description": "Mit Tomaten",
                 "available": true,
@@ -164,7 +166,7 @@ public class ApiServerTest {
     private String createTestProduct() throws Exception {
         String json = """
             {
-                "name": "Testpizza",
+                "name": "Pizza",
                 "price": 10.00,
                 "description": "Mit Tomaten",
                 "available": true,
@@ -191,7 +193,7 @@ public class ApiServerTest {
         try {
             String json = """
                 {
-                    "name": "Testpizza Spezial",
+                    "name": "Pizza Spezial",
                     "price": 12.00,
                     "description": "Mit Käse",
                     "available": false,
@@ -209,7 +211,7 @@ public class ApiServerTest {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             assertEquals(200, response.statusCode());
             JsonNode product = Json.MAPPER.readTree(response.body());
-            assertEquals("Testpizza Spezial", product.get("name").asText());
+            assertEquals("Pizza Spezial", product.get("name").asText());
             assertEquals(12.00, product.get("price").asDouble(), 0.001);
             assertFalse(product.get("available").asBoolean());
 
