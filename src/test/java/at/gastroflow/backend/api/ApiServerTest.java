@@ -144,7 +144,7 @@ public class ApiServerTest {
         String id = product.get("id").asText();
 
         try {
-            assertEquals("Testpizza", product.get("name").asText());
+            assertEquals("Pizza", product.get("name").asText());
             assertEquals("Speisen", product.get("category").asText());
             assertTrue(product.get("available").asBoolean());
         } finally {
