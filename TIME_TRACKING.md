@@ -4,5 +4,5 @@
 |---|---|
 | Matthias | 20h 20m |
 | Jien Wong | 24h 43m |
-| Elena | 66h 45m |
-| Gesamt | 111h 48m |
+| Elena | 67h 20m |
+| Gesamt | 112h 23m |
