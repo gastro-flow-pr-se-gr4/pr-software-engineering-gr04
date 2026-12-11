@@ -12,16 +12,20 @@ import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.time.Duration;
 
 public class ProductClient {
 
     private final String url = "http://127.0.0.1:8090/api/products";
-    private final HttpClient client = HttpClient.newHttpClient();
+    private final HttpClient client = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(5))
+            .build();
 
     public List<ProductDTO> getAllProducts() throws IOException, InterruptedException {
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(5))
                 .GET()
                 .build();
 
@@ -29,7 +33,7 @@ public class ProductClient {
                 request, HttpResponse.BodyHandlers.ofString());
 
         if (response.statusCode() != 200) {
-            throw new RuntimeException("Fehler beim Laden der Produkte!");
+            throw new RuntimeException(getErrorMessage(response));
         }
 
         ProductDTO[] products = Json.MAPPER.readValue(response.body(), ProductDTO[].class);
@@ -49,6 +53,7 @@ public class ProductClient {
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(5))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json))
                 .build();
@@ -57,10 +62,7 @@ public class ProductClient {
                 request, HttpResponse.BodyHandlers.ofString());
 
         if (response.statusCode() != 201) {
-            JsonNode errorJson = Json.MAPPER.readTree(response.body());
-            String error = errorJson.get("error").asText();
-
-            throw new RuntimeException(error);
+            throw new RuntimeException(getErrorMessage(response));
         }
     }
 
@@ -70,6 +72,7 @@ public class ProductClient {
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url + "/" + product.getId()))
+                .timeout(Duration.ofSeconds(5))
                 .header("Content-Type", "application/json")
                 .PUT(HttpRequest.BodyPublishers.ofString(json))
                 .build();
@@ -78,10 +81,7 @@ public class ProductClient {
                 request, HttpResponse.BodyHandlers.ofString());
 
         if (response.statusCode() != 200) {
-            JsonNode errorJson = Json.MAPPER.readTree(response.body());
-            String error = errorJson.get("error").asText();
-
-            throw new RuntimeException(error);
+            throw new RuntimeException(getErrorMessage(response));
         }
     }
 
@@ -89,6 +89,7 @@ public class ProductClient {
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url + "/" + id))
+                .timeout(Duration.ofSeconds(5))
                 .DELETE()
                 .build();
 
@@ -96,10 +97,21 @@ public class ProductClient {
                 request, HttpResponse.BodyHandlers.ofString());
 
         if (response.statusCode() != 200) {
-            JsonNode errorJson = Json.MAPPER.readTree(response.body());
-            String error = errorJson.get("error").asText();
-
-            throw new RuntimeException(error);
+            throw new RuntimeException(getErrorMessage(response));
         }
+    }
+
+    private String getErrorMessage(HttpResponse<String> response) {
+
+        try {
+            JsonNode errorJson = Json.MAPPER.readTree(response.body());
+
+            if (errorJson != null && errorJson.hasNonNull("error")) {
+                return errorJson.get("error").asText();
+            }
+        } catch (IOException e) {
+            return "Der Server hat einen Fehler zurückgegeben.";
+        }
+        return "Fehler bei der Anfrage: " + response.statusCode();
     }
 }

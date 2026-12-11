@@ -7,8 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class ProductMapperTest {
 
@@ -71,7 +70,27 @@ public class ProductMapperTest {
         Product product = mapper.toEntity(dto);
 
         assertNotNull(product.getId());
-        assertEquals("Tiramisu", product.getName());
-        assertEquals("Desserts", product.getCategory());
+        assertNotNull(product.getId());
+        assertEquals(dto.getName(), product.getName());
+        assertEquals(dto.getPrice(), product.getPrice());
+        assertEquals(dto.getDescription(), product.getDescription());
+        assertEquals(dto.isAvailable(), product.isAvailable());
+        assertEquals(dto.getCategory(), product.getCategory());
+    }
+
+    @Test
+    public void testUnavailableProduct() {
+        Product product = new Product(
+                "Pizza",
+                new BigDecimal("9.90"),
+                "Pizza Margherita",
+                false,
+                "Speisen"
+        );
+
+        ProductDTO dto = mapper.toDTO(product);
+        assertFalse(dto.isAvailable());
+        Product convertedProduct = mapper.toEntity(dto);
+        assertFalse(convertedProduct.isAvailable());
     }
 }
