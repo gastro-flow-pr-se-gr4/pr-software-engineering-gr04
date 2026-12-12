@@ -22,7 +22,7 @@ public class ReservationService {
         return reservationDAO.findById(id);
     }
 
-    public void saveReservation(Reservation reservation) throws SQLException {
+    public synchronized void saveReservation(Reservation reservation) throws SQLException {
         checkReservation(reservation);
         checkDoubleReservation(reservation);
         reservationDAO.save(reservation);
@@ -46,7 +46,7 @@ public class ReservationService {
             throw new IllegalArgumentException("Datum oder Uhrzeit fehlt!");
         }
         if (!reservation.getEndTime().isAfter(reservation.getStartTime())) {
-            throw new IllegalArgumentException("Resavierung kann nicht vor beginn enden!");
+            throw new IllegalArgumentException("Die Reservierung kann nicht vor Beginn enden!");
         }
 
         int capacity = getTableCapacity(reservation.getTableNumber());
@@ -89,7 +89,7 @@ public class ReservationService {
         }
     }
 
-    public void updateReservation(Reservation reservation) throws SQLException {
+    public synchronized void updateReservation(Reservation reservation) throws SQLException {
         checkReservation(reservation);
         Reservation reservation1 = reservationDAO.findById(reservation.getId());
         if (reservation1 == null) {
@@ -116,7 +116,7 @@ public class ReservationService {
         return false;
     }
 
-    public void changeStatus(UUID id, ReservationStatus newStatus) throws SQLException {
+    public synchronized void changeStatus(UUID id, ReservationStatus newStatus) throws SQLException {
         Reservation reservation = getReservationById(id);
 
         if (reservation == null) {
@@ -135,6 +135,5 @@ public class ReservationService {
     public void cancelReservation(UUID id) throws SQLException {
         changeStatus(id, ReservationStatus.STORNIERT);
     }
-
 
 }
