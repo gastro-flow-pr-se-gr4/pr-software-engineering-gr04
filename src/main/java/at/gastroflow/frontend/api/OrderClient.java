@@ -21,10 +21,10 @@ import java.util.UUID;
 public class OrderClient {
 
     private static final HttpClient HTTP = HttpClient.newHttpClient();
-    private static String baseUrl = "http://127.0.0.1:8090/api";
+    private static String url = "http://127.0.0.1:8090/api";
 
     public static void useBaseUrl(String url) {
-        baseUrl = url;
+        url = url;
     }
     public static List<OrderDTO> getAllOrders() {
         String response = get("/orders");
@@ -80,7 +80,7 @@ public class OrderClient {
 
     private static String get(String path) {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(baseUrl + path))
+                .uri(URI.create(url + path))
                 .timeout(Duration.ofSeconds(10))
                 .GET()
                 .build();
@@ -97,7 +97,7 @@ public class OrderClient {
             }
 
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + path))
+                    .uri(URI.create(url + path))
                     .timeout(Duration.ofSeconds(10))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json))
