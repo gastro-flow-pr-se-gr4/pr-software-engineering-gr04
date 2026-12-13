@@ -12,6 +12,10 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+import at.gastroflow.backend.controller.ReservationController;
+import at.gastroflow.backend.dao.ReservationDAO;
+import at.gastroflow.backend.dto.ReservationDTO;
+import at.gastroflow.backend.model.ReservationStatus;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpExchange;
@@ -34,6 +38,8 @@ public class ApiServer {
     private final OrderDAO orderDAO = new OrderDAO();
     private final ProductController productController = new ProductController();
     private final ProductDAO productDAO = new ProductDAO();
+    private final ReservationController reservationController = new ReservationController();
+    private final ReservationDAO reservationDAO = new ReservationDAO();
 
     private HttpServer server;
 
@@ -41,6 +47,7 @@ public class ApiServer {
         try {
             orderDAO.createTables();
             productDAO.createTables();
+            reservationDAO.createTables();
         } catch (SQLException e) {
             throw new IOException("Datenbankfehler!", e);
         }
@@ -86,31 +93,33 @@ public class ApiServer {
             } else if (path.equals("/api/products") || path.startsWith("/api/products/")) {
                 handleProducts(exchange, method, path);
 
+            } else if (path.equals("/api/reservations") || path.startsWith("/api/reservations/")) {
+                handleReservations(exchange, method, path);
+
             } else if (path.equals("/api/revenue")) {
                 handleRevenue(exchange, method);
 
             } else {
                 error(exchange, 404, "Adresse nicht gefunden!");
             }
+
         } catch (IllegalArgumentException e) {
             error(exchange, 400, e.getMessage());
-
         } catch (NoSuchElementException e) {
             error(exchange, 404, e.getMessage());
-
         } catch (IllegalStateException e) {
             error(exchange, 409, e.getMessage());
-
         } catch (SQLException e) {
             e.printStackTrace();
             error(exchange, 503, "Datenbankfehler!");
-
         } catch (RuntimeException e) {
             error(exchange, 500, "Interner Serverfehler!");
 
         } finally {
             exchange.close();
         }
+
+
     }
 
     private void handleOrders(HttpExchange exchange, String method, String path) throws IOException, SQLException {
@@ -327,6 +336,55 @@ public class ApiServer {
             }
         } else {
             error(exchange, 404, "Aktion nicht gefunden!");
+        }
+    }
+
+    private void handleReservations(HttpExchange exchange, String method, String path) throws IOException, SQLException {
+        String[] parts = path.split("/");
+
+        if (parts.length == 3) {
+            if (method.equals("GET")) {
+                send(exchange, 200, reservationController.getAllReservations());
+            } else if (method.equals("POST")) {
+                ReservationDTO dto = read(exchange, ReservationDTO.class);
+
+                send(exchange, 201, reservationController.createReservation(dto));
+            } else {
+                error(exchange, 405, "Methode nicht erlaubt!");
+            }
+        } else if (parts.length == 4) {
+            UUID id = UUID.fromString(parts[3]);
+
+            if (method.equals("GET")) {
+                send(exchange, 200, reservationController.getReservation(id));
+            } else if (method.equals("PUT")) {
+                ReservationDTO dto = read(exchange, ReservationDTO.class);
+                send(exchange, 200, reservationController.updateReservation(id, dto));
+
+            } else if (method.equals("DELETE")) {
+                reservationController.cancelReservation(id);
+                send(exchange, 200, Map.of("message", "Reservierung storniert!"));
+            } else {
+                error(exchange, 405, "Methode nicht erlaubt!");
+            }
+        } else if (parts.length == 5 && parts[4].equals("status")) {
+            UUID id = UUID.fromString(parts[3]);
+            if (method.equals("PUT")) {
+                JsonNode body = read(exchange, JsonNode.class);
+                if (body == null || !body.hasNonNull("status")) {
+                    throw new IllegalArgumentException("Status fehlt!");
+                }
+
+                String statusText = body.get("status").asText();
+                ReservationStatus status = ReservationStatus.valueOf(statusText);
+                reservationController.changeStatus(id, status);
+
+                send(exchange, 200, Map.of("message", "Status geändert!"));
+            } else {
+                error(exchange, 405, "Methode nicht erlaubt!");
+            }
+        } else {
+            error(exchange, 404, "Adresse nicht gefunden!");
         }
     }
 
