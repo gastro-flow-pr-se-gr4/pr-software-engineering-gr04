@@ -6,6 +6,7 @@ import at.gastroflow.backend.dto.ProductDTO;
 import at.gastroflow.backend.model.OrderStatus;
 import at.gastroflow.frontend.api.OrderClient;
 import at.gastroflow.frontend.api.ProductClient;
+import at.gastroflow.frontend.management.ReservationView;
 import at.gastroflow.frontend.model.OrderDraft;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
@@ -71,7 +72,6 @@ public class ServiceController {
         showTables();
         showTabs();
         showProducts();
-        showReservations();
         refresh();
         showOrderPage();
     }
@@ -119,18 +119,11 @@ public class ServiceController {
     }
 
     private void showReservations() {
-        reservationsBox.getChildren().clear();
+        ReservationView reservationView = new ReservationView();
 
-        reservationSummary.setText(
-                "Reservierungsverwaltung noch nicht angebunden"
+        reservationPage.setContent(
+                reservationView.buildContent()
         );
-
-        Label empty = new Label(
-                "Reservierungen sind derzeit nicht verfügbar."
-        );
-
-        empty.getStyleClass().add("muted");
-        reservationsBox.getChildren().add(empty);
     }
 
     private void selectTable(int table) {

@@ -568,6 +568,41 @@
     -fx-text-fill: #10243c;
 }
 
+.reservation-confirmed {
+    -fx-text-fill: #2563eb;
+    -fx-font-weight: bold;
+}
+
+.reservation-arrived {
+    -fx-text-fill: #16a34a;
+    -fx-font-weight: bold;
+}
+
+.reservation-completed {
+    -fx-text-fill: #64748b;
+    -fx-font-weight: bold;
+}
+
+.reservation-cancelled {
+    -fx-text-fill: #dc2626;
+    -fx-font-weight: bold;
+}
+
+.reservation-no-show {
+    -fx-text-fill: #d97706;
+    -fx-font-weight: bold;
+}
+
+.reservation-row {
+    -fx-padding: 12 0;
+    -fx-border-color: #d8dfe8;
+    -fx-border-width: 0 0 1 0;
+}
+
+.reservation-row:hover {
+    -fx-background-color: #f4f6fa;
+}
+
 .status-combo-green  { -fx-background-color: #def3e5; }
 .status-combo-orange { -fx-background-color: #fff1d6; }
 .status-combo-red    { -fx-background-color: #fde2e1; }
