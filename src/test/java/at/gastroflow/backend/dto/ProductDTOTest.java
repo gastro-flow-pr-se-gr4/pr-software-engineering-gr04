@@ -19,7 +19,6 @@ public class ProductDTOTest {
                 true,
                 "Speisen"
         );
-
         assertTrue(product.isAvailable());
     }
 
@@ -33,7 +32,6 @@ public class ProductDTOTest {
                 false,
                 "Speisen"
         );
-
         assertFalse(product.isAvailable());
     }
 
@@ -49,7 +47,6 @@ public class ProductDTOTest {
                 true,
                 "Speisen"
         );
-
         assertEquals(id, dto.getId());
         assertEquals("Pizza", dto.getName());
         assertEquals(new BigDecimal("9.90"), dto.getPrice());
@@ -68,7 +65,6 @@ public class ProductDTOTest {
                 true,
                 "Getränke"
         );
-
         assertNull(dto.getId());
     }
 }
