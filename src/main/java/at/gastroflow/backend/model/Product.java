@@ -46,6 +46,9 @@ public class Product extends BaseEntity {
         return available;
     }
 
+    public boolean setAvailable(boolean available) {
+        return this.available = available;}
+
     public String getCategory() {
         return category;
     }
