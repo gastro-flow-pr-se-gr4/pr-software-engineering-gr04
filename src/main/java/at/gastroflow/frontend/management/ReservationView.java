@@ -91,6 +91,31 @@ public class ReservationView {
                 + reservation.endTime.format(timeFormat), 120
         );
         Label status = createStatusLabel(reservation.status);
+        Button editButton = new Button("Bearbeiten");
+        editButton.getStyleClass().add("secondary-button");
+        if (!reservation.status.equals("BESTAETIGT")) {
+            editButton.setDisable(true);
+        }
+        editButton.setOnAction(e -> editReservation(reservation));
+        Button cancelButton = new Button("Stornieren");
+        cancelButton.getStyleClass().add("secondary-button");
+        if (!reservation.status.equals("BESTAETIGT")) {
+            cancelButton.setDisable(true);
+        }
+
+        cancelButton.setOnAction(e -> cancelReservation(reservation));
+        Button arrivedButton = new Button("Erschienen");
+        arrivedButton.getStyleClass().add("secondary-button");
+        if (!reservation.status.equals("BESTAETIGT")) {
+            arrivedButton.setDisable(true);
+        }
+        arrivedButton.setOnAction(e -> markAsArrived(reservation));
+        HBox actions = new HBox(10);
+        actions.getChildren().addAll(
+                editButton,
+                cancelButton,
+                arrivedButton
+        );
 
         HBox row = new HBox(20);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -101,7 +126,8 @@ public class ReservationView {
                 guests,
                 date,
                 time,
-                status
+                status,
+                actions
         );
         return row;
     }
@@ -122,7 +148,8 @@ public class ReservationView {
                 createCell("Personen", 90),
                 createCell("Datum", 100),
                 createCell("Uhrzeit", 120),
-                createCell("Status", 150)
+                createCell("Status", 150),
+                createCell("Aktionen", 180)
         );
         header.setStyle("-fx-font-weight: bold;");
         return header;
@@ -150,10 +177,15 @@ public class ReservationView {
         return label;
     }
 
-    private void addReservation() {
+    private void showReservationDialog(ReservationDTO existingReservation) {
         Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle("Neue Reservierung");
-        dialog.setHeaderText("Reservierungsdaten bitte eingeben");
+        if (existingReservation == null) {
+            dialog.setTitle("Neue Reservierung");
+            dialog.setHeaderText("Reservierungsdaten eingeben");
+        } else {
+            dialog.setTitle("Reservierung bearbeiten");
+            dialog.setHeaderText("Reservierungsdaten ändern");
+        }
 
         TextField guestName = new TextField();
         TextField phone = new TextField();
@@ -191,8 +223,19 @@ public class ReservationView {
         endTime.setValue(LocalTime.of(20, 0));
         TextArea notes = new TextArea();
         notes.setPrefRowCount(3);
-        GridPane grid = new GridPane();
+        if (existingReservation != null) {
+            guestName.setText(existingReservation.guestName);
+            phone.setText(existingReservation.phone);
+            email.setText(existingReservation.email);
+            guests.setText(String.valueOf(existingReservation.guests));
+            tableNumber.setValue(existingReservation.tableNumber);
+            date.setValue(existingReservation.startTime.toLocalDate());
+            startTime.setValue(existingReservation.startTime.toLocalTime());
+            endTime.setValue(existingReservation.endTime.toLocalTime());
+            notes.setText(existingReservation.notes);
+        }
 
+        GridPane grid = new GridPane();
         grid.setHgap(15);
         grid.setVgap(12);
         grid.setPadding(new Insets(20));
@@ -256,17 +299,20 @@ public class ReservationView {
                 );
 
                 reservation.notes = notes.getText();
-                reservationClient.saveReservation(reservation);
+                if (existingReservation == null) {
+                    reservationClient.saveReservation(reservation);
+                } else {
+                    reservation.id = existingReservation.id;
+                    reservationClient.updateReservation(reservation);
+                }
                 loadReservations();
 
             } catch (NumberFormatException e) {
                 showError("Bitte eine gültige Personenanzahl eingeben!");
                 event.consume();
-
             } catch (DateTimeParseException e) {
                 showError("Bitte die Uhrzeit im Format HH:mm eingeben!");
                 event.consume();
-
             } catch (Exception e) {
                 showError(e.getMessage());
                 event.consume();
@@ -278,8 +324,41 @@ public class ReservationView {
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Fehler");
-        alert.setHeaderText("Reservierung konnte nicht gespeichert werden");
+        alert.setHeaderText("Aktion konnte nicht durchgeführt werden");
         alert.setContentText(message);
         alert.showAndWait();
+    }
+
+    private void addReservation() {
+        showReservationDialog(null);
+    }
+
+    private void editReservation(ReservationDTO reservation) {
+        showReservationDialog(reservation);
+    }
+
+    private void cancelReservation(ReservationDTO reservation) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Reservierung stornieren");
+        alert.setHeaderText("Reservierung wirklich stornieren?");
+        alert.setContentText("Die Reservierung von " + reservation.guestName + " wird storniert.");
+
+        if (alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+            try {
+                reservationClient.cancelReservation(reservation.id);
+                loadReservations();
+            } catch (Exception e) {
+                showError(e.getMessage());
+            }
+        }
+    }
+
+    private void markAsArrived(ReservationDTO reservation) {
+        try {
+            reservationClient.changeStatus(reservation.id, "ERSCHIENEN");
+            loadReservations();
+        } catch (Exception e) {
+            showError(e.getMessage());
+        }
     }
 }
