@@ -1,14 +1,20 @@
 package at.gastroflow.frontend.management;
 
 import at.gastroflow.frontend.api.ReservationClient;
+import javafx.event.ActionEvent;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
+import javafx.scene.control.*;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import at.gastroflow.backend.dto.ReservationDTO;
-import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.time.format.DateTimeFormatter;
 
@@ -34,7 +40,7 @@ public class ReservationView {
 
         Button addButton = new Button("+ Reservierung");
         addButton.getStyleClass().add("primary-button");
-        addButton.setDisable(true);
+        addButton.setOnAction(e -> addReservation());
 
         content.getChildren().setAll(
                 Ui.header(
@@ -142,5 +148,138 @@ public class ReservationView {
             label.getStyleClass().add("reservation-no-show");
         }
         return label;
+    }
+
+    private void addReservation() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Neue Reservierung");
+        dialog.setHeaderText("Reservierungsdaten bitte eingeben");
+
+        TextField guestName = new TextField();
+        TextField phone = new TextField();
+        TextField email = new TextField();
+        TextField guests = new TextField();
+        ComboBox<Integer> tableNumber = new ComboBox<>();
+
+        for (int i = 1; i <= 12; i++) {
+            tableNumber.getItems().add(i);
+        }
+
+        Label capacityLabel = new Label("Bitte Tisch auswählen");
+        tableNumber.setOnAction(e -> {
+            int table = tableNumber.getValue();
+            if (table <= 6) {
+                capacityLabel.setText("4 Sitzplätze");
+            } else if (table <= 10) {
+                capacityLabel.setText("6 Sitzplätze");
+            } else {
+                capacityLabel.setText("8 Sitzplätze");
+            }
+        });
+
+        DatePicker date = new DatePicker(LocalDate.now());
+        ComboBox<LocalTime> startTime = new ComboBox<>();
+        ComboBox<LocalTime> endTime = new ComboBox<>();
+        for (int hour = 0; hour < 24; hour++) {
+            for (int minute = 0; minute < 60; minute += 15) {
+                LocalTime time = LocalTime.of(hour, minute);
+                startTime.getItems().add(time);
+                endTime.getItems().add(time);
+            }
+        }
+        startTime.setValue(LocalTime.of(18, 0));
+        endTime.setValue(LocalTime.of(20, 0));
+        TextArea notes = new TextArea();
+        notes.setPrefRowCount(3);
+        GridPane grid = new GridPane();
+
+        grid.setHgap(15);
+        grid.setVgap(12);
+        grid.setPadding(new Insets(20));
+
+        grid.add(new Label("Gastname:"), 0, 0);
+        grid.add(guestName, 1, 0);
+        grid.add(new Label("Telefon:"), 0, 1);
+        grid.add(phone, 1, 1);
+        grid.add(new Label("E-Mail:"), 0, 2);
+        grid.add(email, 1, 2);
+        grid.add(new Label("Personen:"), 0, 3);
+        grid.add(guests, 1, 3);
+        grid.add(new Label("Tisch:"), 0, 4);
+        grid.add(tableNumber, 1, 4);
+        grid.add(new Label("Datum:"), 0, 5);
+        grid.add(date, 1, 5);
+        grid.add(new Label("Beginn:"), 0, 6);
+        grid.add(startTime, 1, 6);
+        grid.add(new Label("Ende:"), 0, 7);
+        grid.add(endTime, 1, 7);
+        grid.add(new Label("Anmerkungen:"), 0, 8);
+        grid.add(notes, 1, 8);
+        grid.add(new Label("Tisch:"), 0, 4);
+        grid.add(tableNumber, 1, 4);
+        grid.add(capacityLabel, 2, 4);
+        dialog.getDialogPane().setContent(grid);
+
+        ButtonType saveButton = new ButtonType("Speichern", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(
+                saveButton,
+                ButtonType.CANCEL
+        );
+
+        Button save = (Button) dialog.getDialogPane().lookupButton(saveButton);
+        save.addEventFilter(ActionEvent.ACTION, event -> {
+
+            try {
+                if (tableNumber.getValue() == null) {
+                    throw new IllegalArgumentException("Bitte einen Tisch auswählen!");
+                }
+
+                if (date.getValue() == null) {
+                    throw new IllegalArgumentException("Bitte ein Datum auswählen!");
+                }
+
+                ReservationDTO reservation = new ReservationDTO();
+
+                reservation.guestName = guestName.getText();
+                reservation.phone = phone.getText();
+                reservation.email = email.getText();
+                reservation.guests = Integer.parseInt(guests.getText());
+                reservation.tableNumber = tableNumber.getValue();
+
+                reservation.startTime = LocalDateTime.of(
+                        date.getValue(),
+                        startTime.getValue()
+                );
+                reservation.endTime = LocalDateTime.of(
+                        date.getValue(),
+                        endTime.getValue()
+                );
+
+                reservation.notes = notes.getText();
+                reservationClient.saveReservation(reservation);
+                loadReservations();
+
+            } catch (NumberFormatException e) {
+                showError("Bitte eine gültige Personenanzahl eingeben!");
+                event.consume();
+
+            } catch (DateTimeParseException e) {
+                showError("Bitte die Uhrzeit im Format HH:mm eingeben!");
+                event.consume();
+
+            } catch (Exception e) {
+                showError(e.getMessage());
+                event.consume();
+            }
+        });
+        dialog.showAndWait();
+    }
+
+    private void showError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Fehler");
+        alert.setHeaderText("Reservierung konnte nicht gespeichert werden");
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 }
