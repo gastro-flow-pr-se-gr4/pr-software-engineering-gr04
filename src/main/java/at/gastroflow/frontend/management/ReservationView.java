@@ -34,6 +34,9 @@ public class ReservationView {
     private final ComboBox<String> timeFilter = new ComboBox<>();
     private final ComboBox<String> sortFilter = new ComboBox<>();
     private List<ReservationDTO> allReservations = new ArrayList<>();
+    private final GridPane tableOverview = new GridPane();
+    private final DatePicker overviewDate = new DatePicker();
+    private final ComboBox<LocalTime> overviewTime = new ComboBox<>();
 
     private final Label totalReservationsLabel = new Label("0");
     private final Label expectedGuestsLabel = new Label("0");
@@ -144,9 +147,11 @@ public class ReservationView {
                         addButton
                 ),
                 Ui.panel("Tagesübersicht", createStatistics()),
+                Ui.panel("Tischbelegung", createTableOverviewContent()),
                 Ui.panel("Suche und Filter", filters),
                 Ui.panel("Alle Reservierungen", reservationRows)
         );
+        renderTableOverview();
         loadReservations();
     }
 
@@ -611,5 +616,87 @@ public class ReservationView {
             return reservation.startTime.isAfter(now);
         }
         return false;
+    }
+
+    private int getTableCapacity(int tableNumber) {
+        if (tableNumber <= 6) {
+            return 4;
+        } else if (tableNumber <= 10) {
+            return 6;
+        } else {
+            return 8;
+        }
+    }
+
+    private VBox createTableCard(int tableNumber) {
+        Label tableName = new Label("Tisch " + tableNumber);
+        tableName.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+        Label capacity = new Label(getTableCapacity(tableNumber) + " Plätze");
+
+        VBox tableCard = new VBox(10);
+        tableCard.setAlignment(Pos.CENTER);
+        tableCard.setPadding(new Insets(15));
+        tableCard.setPrefSize(150, 110);
+
+        tableCard.setStyle("-fx-background-color: white;" +
+                        "-fx-border-color: #d8dfe8;" +
+                        "-fx-border-radius: 8;" +
+                        "-fx-background-radius: 8;"
+        );
+        tableCard.getChildren().addAll(tableName, capacity);
+        return tableCard;
+    }
+
+    private void renderTableOverview() {
+        tableOverview.getChildren().clear();
+
+        tableOverview.setHgap(15);
+        tableOverview.setVgap(15);
+        tableOverview.setAlignment(Pos.CENTER);
+
+        int column = 0;
+        int row = 0;
+
+        for (int tableNumber = 1; tableNumber <= 12; tableNumber++) {
+            VBox tableCard = createTableCard(tableNumber);
+            tableOverview.add(tableCard, column, row);
+            column++;
+
+            if (column == 4) {
+                column = 0;
+                row++;
+            }
+        }
+    }
+
+    private VBox createTableOverviewContent() {
+        overviewDate.setValue(LocalDate.now());
+        overviewDate.setPrefWidth(180);
+        overviewTime.getItems().clear();
+
+        for (int hour = 0; hour < 24; hour++) {
+            for (int minute = 0; minute < 60; minute += 15) {
+                overviewTime.getItems().add(
+                        LocalTime.of(hour, minute)
+                );
+            }
+        }
+        overviewTime.setValue(LocalTime.of(18, 0));
+        overviewTime.setPrefWidth(120);
+        overviewDate.setOnAction(e -> renderTableOverview());
+        overviewTime.setOnAction(e -> renderTableOverview());
+
+        HBox selection = new HBox(15);
+        selection.setAlignment(Pos.CENTER_LEFT);
+        selection.getChildren().addAll(
+                new Label("Datum:"),
+                overviewDate,
+                new Label("Uhrzeit:"),
+                overviewTime
+        );
+
+        VBox overview = new VBox(20);
+        overview.getChildren().addAll(selection, tableOverview);
+        return overview;
     }
 }
