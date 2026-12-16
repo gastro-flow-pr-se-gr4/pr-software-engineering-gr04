@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.time.format.DateTimeFormatter;
 
@@ -29,6 +30,15 @@ public class ReservationView {
     private final TextField searchField = new TextField();
     private final DatePicker dateFilter = new DatePicker();
     private final ComboBox<String> statusFilter = new ComboBox<>();
+    private final ComboBox<String> tableFilter = new ComboBox<>();
+    private final ComboBox<String> timeFilter = new ComboBox<>();
+    private final ComboBox<String> sortFilter = new ComboBox<>();
+    private List<ReservationDTO> allReservations = new ArrayList<>();
+
+    private final Label totalReservationsLabel = new Label("0");
+    private final Label expectedGuestsLabel = new Label("0");
+    private final Label arrivedLabel = new Label("0");
+    private final Label cancelledLabel = new Label("0");
 
     public Node build() {
         return Ui.page(buildContent());
@@ -49,12 +59,12 @@ public class ReservationView {
         addButton.setOnAction(e -> addReservation());
         searchField.setPromptText("Gastname suchen...");
         searchField.setPrefWidth(250);
-        searchField.setOnKeyReleased(e -> loadReservations());
+        searchField.textProperty().addListener((observable, oldValue, newValue) -> filterReservations());
 
         dateFilter.setPromptText("Datum auswählen");
         dateFilter.setPrefWidth(180);
-        dateFilter.setOnAction(e -> loadReservations());
-        statusFilter.getItems().addAll(
+        dateFilter.setOnAction(e -> filterReservations());
+        statusFilter.getItems().setAll(
                 "Alle Status",
                 "Bestätigt",
                 "Erschienen",
@@ -64,7 +74,34 @@ public class ReservationView {
         );
         statusFilter.setValue("Alle Status");
         statusFilter.setPrefWidth(180);
-        statusFilter.setOnAction(e -> loadReservations());
+        statusFilter.setOnAction(e -> filterReservations());
+
+        tableFilter.getItems().clear();
+        tableFilter.getItems().add("Alle Tische");
+        for (int i = 1; i <= 12; i++) {
+            tableFilter.getItems().add("Tisch " + i);
+        }
+        tableFilter.setValue("Alle Tische");
+        tableFilter.setPrefWidth(140);
+        tableFilter.setOnAction(e -> filterReservations());
+
+        timeFilter.getItems().setAll(
+                "Alle Zeiträume",
+                "Vergangene",
+                "Laufende",
+                "Zukünftige"
+        );
+        timeFilter.setValue("Alle Zeiträume");
+        timeFilter.setPrefWidth(160);
+        timeFilter.setOnAction(e -> filterReservations());
+
+        sortFilter.getItems().setAll(
+                "Älteste zuerst",
+                "Neueste zuerst"
+        );
+        sortFilter.setValue("Älteste zuerst");
+        sortFilter.setPrefWidth(160);
+        sortFilter.setOnAction(e -> filterReservations());
 
         Button resetButton = new Button("Filter zurücksetzen");
         resetButton.getStyleClass().add("secondary-button");
@@ -72,17 +109,32 @@ public class ReservationView {
             searchField.clear();
             dateFilter.setValue(null);
             statusFilter.setValue("Alle Status");
-            loadReservations();
+            tableFilter.setValue("Alle Tische");
+            timeFilter.setValue("Alle Zeiträume");
+            sortFilter.setValue("Älteste zuerst");
+            filterReservations();
         });
 
-        HBox filters = new HBox(15);
-        filters.setAlignment(Pos.CENTER_LEFT);
-        filters.getChildren().addAll(
+        HBox firstRow = new HBox(15);
+        firstRow.setAlignment(Pos.CENTER_LEFT);
+
+        firstRow.getChildren().addAll(
                 searchField,
                 dateFilter,
-                statusFilter,
+                statusFilter
+        );
+
+        HBox secondRow = new HBox(15);
+        secondRow.setAlignment(Pos.CENTER_LEFT);
+        secondRow.getChildren().addAll(
+                tableFilter,
+                timeFilter,
+                sortFilter,
                 resetButton
         );
+
+        VBox filters = new VBox(12);
+        filters.getChildren().addAll(firstRow, secondRow);
 
         content.getChildren().setAll(
                 Ui.header(
@@ -91,48 +143,64 @@ public class ReservationView {
                         refreshButton,
                         addButton
                 ),
-                Ui.panel(
-                        "Suche und Filter",
-                        filters
-                ),
-                Ui.panel(
-                        "Alle Reservierungen",
-                        reservationRows
-        )
+                Ui.panel("Tagesübersicht", createStatistics()),
+                Ui.panel("Suche und Filter", filters),
+                Ui.panel("Alle Reservierungen", reservationRows)
         );
         loadReservations();
     }
 
     private void loadReservations() {
-        reservationRows.getChildren().clear();
-
         try {
-            List<ReservationDTO> reservations = reservationClient.getAllReservations();
-            List<ReservationDTO> filteredReservations = new ArrayList<>();
-            String searchText = searchField.getText().trim().toLowerCase();
-            for (ReservationDTO reservation : reservations) {
-                boolean nameMatches = reservation.guestName.toLowerCase().contains(searchText);
-                boolean dateMatches = true;
-                if (dateFilter.getValue() != null) {
-                    dateMatches = reservation.startTime.toLocalDate().equals(dateFilter.getValue());
-                }
+            allReservations = reservationClient.getAllReservations();
+            updateStatistics(allReservations);
+            filterReservations();
 
-                boolean statusMatches = matchesStatus(reservation);
-                if (nameMatches && dateMatches && statusMatches) {
-                    filteredReservations.add(reservation);
-                }
-            }
-            
-            if (filteredReservations.isEmpty()) {
-                reservationRows.getChildren().add(new Label("Keine Reservierungen gefunden."));
-            } else {
-                reservationRows.getChildren().add(createTableHeader());
-                for (ReservationDTO reservation : filteredReservations) {
-                    reservationRows.getChildren().add(createReservationRow(reservation));
-                }
-            }
         } catch (Exception e) {
+            allReservations.clear();
+            reservationRows.getChildren().clear();
+
+            totalReservationsLabel.setText("-");
+            expectedGuestsLabel.setText("-");
+            arrivedLabel.setText("-");
+            cancelledLabel.setText("-");
+
             reservationRows.getChildren().add(new Label("Reservierungen konnten nicht geladen werden."));
+        }
+    }
+
+    private void filterReservations() {
+        reservationRows.getChildren().clear();
+        List<ReservationDTO> filteredReservations = new ArrayList<>();
+        String searchText = searchField.getText().trim().toLowerCase();
+
+        for (ReservationDTO reservation : allReservations) {
+            boolean nameMatches = reservation.guestName.toLowerCase().contains(searchText);
+            boolean dateMatches = true;
+
+            if (dateFilter.getValue() != null) {
+                dateMatches = reservation.startTime.toLocalDate().equals(dateFilter.getValue());
+            }
+
+            boolean statusMatches = matchesStatus(reservation);
+            boolean tableMatches = matchesTable(reservation);
+            boolean timeMatches = matchesTime(reservation);
+
+            if (nameMatches && dateMatches && statusMatches && tableMatches && timeMatches) {
+                filteredReservations.add(reservation);
+            }
+            if ("Neueste zuerst".equals(sortFilter.getValue())) {
+                Collections.reverse(filteredReservations);
+            }
+        }
+
+        if (filteredReservations.isEmpty()) {
+            reservationRows.getChildren().add(new Label("Keine Reservierungen gefunden."));
+        } else {
+            reservationRows.getChildren().add(createTableHeader());
+            for (ReservationDTO reservation : filteredReservations) {
+                reservationRows.getChildren().add(createReservationRow(reservation));
+            }
         }
     }
 
@@ -469,6 +537,78 @@ public class ReservationView {
             return reservation.status.equals("STORNIERT");
         } else if (selectedStatus.equals("Nicht erschienen")) {
             return reservation.status.equals("NICHT_ERSCHIENEN");
+        }
+        return false;
+    }
+
+    private boolean matchesTable(ReservationDTO reservation) {
+        String selectedTable = tableFilter.getValue();
+        if (selectedTable == null || selectedTable.equals("Alle Tische")) {
+            return true;
+        }
+        return selectedTable.equals("Tisch: " + reservation.tableNumber);
+    }
+
+    private VBox createStatistic(String title, Label value) {
+        Label titleLabel = new Label(title);
+        value.setStyle("-fx-font-size: 28px; -fx-font-weight: bold;");
+        VBox statistic = new VBox(8);
+        statistic.setPadding(new Insets(15));
+        statistic.setAlignment(Pos.CENTER_LEFT);
+        statistic.getChildren().addAll(titleLabel, value);
+        return statistic;
+    }
+
+    private HBox createStatistics() {
+        HBox statistics = new HBox(20);
+        statistics.getChildren().addAll(
+                createStatistic("Reservierungen heute", totalReservationsLabel),
+                createStatistic("Erwartete Gäste", expectedGuestsLabel),
+                createStatistic("Erschienen", arrivedLabel),
+                createStatistic("Storniert", cancelledLabel)
+        );
+        return statistics;
+    }
+
+    private void updateStatistics(List<ReservationDTO> reservations) {
+        int totalReservations = 0;
+        int expectedGuests = 0;
+        int arrived = 0;
+        int cancelled = 0;
+
+        LocalDate today = LocalDate.now();
+        for (ReservationDTO reservation : reservations) {
+            if (reservation.startTime.toLocalDate().equals(today)) {
+                totalReservations++;
+                if (reservation.status.equals("BESTAETIGT")) {
+                    expectedGuests += reservation.guests;
+                } else if (reservation.status.equals("ERSCHIENEN")) {
+                    arrived++;
+                } else if (reservation.status.equals("STORNIERT")) {
+                    cancelled++;
+                }
+            }
+        }
+        totalReservationsLabel.setText(String.valueOf(totalReservations));
+        expectedGuestsLabel.setText(String.valueOf(expectedGuests));
+        arrivedLabel.setText(String.valueOf(arrived));
+        cancelledLabel.setText(String.valueOf(cancelled));
+    }
+
+    private boolean matchesTime(ReservationDTO reservation) {
+        String selectedTime = timeFilter.getValue();
+        LocalDateTime now = LocalDateTime.now();
+
+        if (selectedTime == null || selectedTime.equals("Alle Zeiträume")) {
+            return true;
+        }
+
+        if (selectedTime.equals("Vergangene")) {
+            return !reservation.endTime.isAfter(now);
+        } else if (selectedTime.equals("Laufende")) {
+            return !reservation.startTime.isAfter(now) && reservation.endTime.isAfter(now);
+        } else if (selectedTime.equals("Zukünftige")) {
+            return reservation.startTime.isAfter(now);
         }
         return false;
     }
