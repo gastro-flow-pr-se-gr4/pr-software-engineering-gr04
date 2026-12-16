@@ -10,11 +10,14 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import at.gastroflow.backend.dto.ReservationDTO;
 import javafx.scene.layout.HBox;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
 import java.time.format.DateTimeFormatter;
 
@@ -23,6 +26,9 @@ public class ReservationView {
     private final VBox content = new VBox(24);
     private final VBox reservationRows = new VBox(12);
     private final ReservationClient reservationClient = new ReservationClient();
+    private final TextField searchField = new TextField();
+    private final DatePicker dateFilter = new DatePicker();
+    private final ComboBox<String> statusFilter = new ComboBox<>();
 
     public Node build() {
         return Ui.page(buildContent());
@@ -41,6 +47,42 @@ public class ReservationView {
         Button addButton = new Button("+ Reservierung");
         addButton.getStyleClass().add("primary-button");
         addButton.setOnAction(e -> addReservation());
+        searchField.setPromptText("Gastname suchen...");
+        searchField.setPrefWidth(250);
+        searchField.setOnKeyReleased(e -> loadReservations());
+
+        dateFilter.setPromptText("Datum auswählen");
+        dateFilter.setPrefWidth(180);
+        dateFilter.setOnAction(e -> loadReservations());
+        statusFilter.getItems().addAll(
+                "Alle Status",
+                "Bestätigt",
+                "Erschienen",
+                "Abgeschlossen",
+                "Storniert",
+                "Nicht erschienen"
+        );
+        statusFilter.setValue("Alle Status");
+        statusFilter.setPrefWidth(180);
+        statusFilter.setOnAction(e -> loadReservations());
+
+        Button resetButton = new Button("Filter zurücksetzen");
+        resetButton.getStyleClass().add("secondary-button");
+        resetButton.setOnAction(e -> {
+            searchField.clear();
+            dateFilter.setValue(null);
+            statusFilter.setValue("Alle Status");
+            loadReservations();
+        });
+
+        HBox filters = new HBox(15);
+        filters.setAlignment(Pos.CENTER_LEFT);
+        filters.getChildren().addAll(
+                searchField,
+                dateFilter,
+                statusFilter,
+                resetButton
+        );
 
         content.getChildren().setAll(
                 Ui.header(
@@ -50,9 +92,13 @@ public class ReservationView {
                         addButton
                 ),
                 Ui.panel(
+                        "Suche und Filter",
+                        filters
+                ),
+                Ui.panel(
                         "Alle Reservierungen",
                         reservationRows
-                )
+        )
         );
         loadReservations();
     }
@@ -62,20 +108,31 @@ public class ReservationView {
 
         try {
             List<ReservationDTO> reservations = reservationClient.getAllReservations();
-            if (reservations.isEmpty()) {
-                reservationRows.getChildren().add(
-                        new Label("Keine Reservierungen vorhanden.")
-                );
+            List<ReservationDTO> filteredReservations = new ArrayList<>();
+            String searchText = searchField.getText().trim().toLowerCase();
+            for (ReservationDTO reservation : reservations) {
+                boolean nameMatches = reservation.guestName.toLowerCase().contains(searchText);
+                boolean dateMatches = true;
+                if (dateFilter.getValue() != null) {
+                    dateMatches = reservation.startTime.toLocalDate().equals(dateFilter.getValue());
+                }
+
+                boolean statusMatches = matchesStatus(reservation);
+                if (nameMatches && dateMatches && statusMatches) {
+                    filteredReservations.add(reservation);
+                }
+            }
+            
+            if (filteredReservations.isEmpty()) {
+                reservationRows.getChildren().add(new Label("Keine Reservierungen gefunden."));
             } else {
                 reservationRows.getChildren().add(createTableHeader());
-                for (ReservationDTO reservation : reservations) {
-                    reservationRows.getChildren().add(createReservationRow(reservation)
-                    );
+                for (ReservationDTO reservation : filteredReservations) {
+                    reservationRows.getChildren().add(createReservationRow(reservation));
                 }
             }
         } catch (Exception e) {
-            reservationRows.getChildren().add(new Label("Reservierungen konnten nicht geladen werden.")
-            );
+            reservationRows.getChildren().add(new Label("Reservierungen konnten nicht geladen werden."));
         }
     }
 
@@ -88,34 +145,9 @@ public class ReservationView {
         Label date = createCell(reservation.startTime.format(dateFormat), 100);
         Label time = createCell(reservation.startTime.format(timeFormat)
                 + " - "
-                + reservation.endTime.format(timeFormat), 120
-        );
+                + reservation.endTime.format(timeFormat), 120);
         Label status = createStatusLabel(reservation.status);
-        Button editButton = new Button("Bearbeiten");
-        editButton.getStyleClass().add("secondary-button");
-        if (!reservation.status.equals("BESTAETIGT")) {
-            editButton.setDisable(true);
-        }
-        editButton.setOnAction(e -> editReservation(reservation));
-        Button cancelButton = new Button("Stornieren");
-        cancelButton.getStyleClass().add("secondary-button");
-        if (!reservation.status.equals("BESTAETIGT")) {
-            cancelButton.setDisable(true);
-        }
-
-        cancelButton.setOnAction(e -> cancelReservation(reservation));
-        Button arrivedButton = new Button("Erschienen");
-        arrivedButton.getStyleClass().add("secondary-button");
-        if (!reservation.status.equals("BESTAETIGT")) {
-            arrivedButton.setDisable(true);
-        }
-        arrivedButton.setOnAction(e -> markAsArrived(reservation));
-        HBox actions = new HBox(10);
-        actions.getChildren().addAll(
-                editButton,
-                cancelButton,
-                arrivedButton
-        );
+        MenuButton actions = createActions(reservation);
 
         HBox row = new HBox(20);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -130,6 +162,39 @@ public class ReservationView {
                 actions
         );
         return row;
+    }
+
+    private MenuButton createActions(ReservationDTO reservation) {
+        MenuButton actions = new MenuButton("Aktionen");
+        actions.getStyleClass().add("secondary-button");
+
+        if (reservation.status.equals("BESTAETIGT")) {
+            MenuItem edit = new MenuItem("Bearbeiten");
+            edit.setOnAction(e -> editReservation(reservation));
+
+            MenuItem cancel = new MenuItem("Stornieren");
+            cancel.setOnAction(e -> cancelReservation(reservation));
+
+            MenuItem arrived = new MenuItem("Erschienen");
+            arrived.setOnAction(e -> markAsArrived(reservation));
+
+            MenuItem noShow = new MenuItem("Nicht erschienen");
+            noShow.setOnAction(e -> markAsNoShow(reservation));
+
+            actions.getItems().addAll(
+                    edit,
+                    cancel,
+                    arrived,
+                    noShow
+            );
+        } else if (reservation.status.equals("ERSCHIENEN")) {
+            MenuItem complete = new MenuItem("Abschließen");
+            complete.setOnAction(e -> completeReservation(reservation));
+            actions.getItems().add(complete);
+        } else {
+            actions.setDisable(true);
+        }
+        return actions;
     }
 
     private Label createCell(String text, double width) {
@@ -271,7 +336,6 @@ public class ReservationView {
 
         Button save = (Button) dialog.getDialogPane().lookupButton(saveButton);
         save.addEventFilter(ActionEvent.ACTION, event -> {
-
             try {
                 if (tableNumber.getValue() == null) {
                     throw new IllegalArgumentException("Bitte einen Tisch auswählen!");
@@ -282,13 +346,11 @@ public class ReservationView {
                 }
 
                 ReservationDTO reservation = new ReservationDTO();
-
                 reservation.guestName = guestName.getText();
                 reservation.phone = phone.getText();
                 reservation.email = email.getText();
                 reservation.guests = Integer.parseInt(guests.getText());
                 reservation.tableNumber = tableNumber.getValue();
-
                 reservation.startTime = LocalDateTime.of(
                         date.getValue(),
                         startTime.getValue()
@@ -360,5 +422,54 @@ public class ReservationView {
         } catch (Exception e) {
             showError(e.getMessage());
         }
+    }
+
+    private void completeReservation(ReservationDTO reservation) {
+        try {
+            reservationClient.changeStatus(reservation.id, "ABGESCHLOSSEN");
+            loadReservations();
+        } catch (Exception e) {
+            showError(e.getMessage());
+        }
+    }
+
+    private void markAsNoShow(ReservationDTO reservation) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Nicht erschienen");
+        alert.setHeaderText("Sind die Gäste nicht erschienen?");
+        alert.setContentText(
+                "Reservierung von " + reservation.guestName
+        );
+
+        if (alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+            try {
+                reservationClient.changeStatus(
+                        reservation.id, "NICHT_ERSCHIENEN"
+                );
+                loadReservations();
+            } catch (Exception e) {
+                showError(e.getMessage());
+            }
+        }
+    }
+
+    private boolean matchesStatus(ReservationDTO reservation) {
+        String selectedStatus = statusFilter.getValue();
+
+        if (selectedStatus == null || selectedStatus.equals("Alle Status")) {
+            return true;
+        }
+        if (selectedStatus.equals("Bestätigt")) {
+            return reservation.status.equals("BESTAETIGT");
+        } else if (selectedStatus.equals("Erschienen")) {
+            return reservation.status.equals("ERSCHIENEN");
+        } else if (selectedStatus.equals("Abgeschlossen")) {
+            return reservation.status.equals("ABGESCHLOSSEN");
+        } else if (selectedStatus.equals("Storniert")) {
+            return reservation.status.equals("STORNIERT");
+        } else if (selectedStatus.equals("Nicht erschienen")) {
+            return reservation.status.equals("NICHT_ERSCHIENEN");
+        }
+        return false;
     }
 }
