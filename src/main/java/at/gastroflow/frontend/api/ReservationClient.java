@@ -2,13 +2,16 @@ package at.gastroflow.frontend.api;
 
 import at.gastroflow.backend.api.Json;
 import at.gastroflow.backend.dto.ReservationDTO;
+import at.gastroflow.backend.dto.TableDTO;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -117,5 +120,28 @@ public class ReservationClient {
             String error = errorJson.get("error").asText();
             throw new RuntimeException(error);
         }
+    }
+
+    public List<TableDTO> getTable(LocalDateTime dateTime)
+            throws IOException, InterruptedException {
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url + "/availability?dateTime=" + dateTime))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        if (response.statusCode() != 200) {
+            throw new RuntimeException("Tischverfügbarkeit konnte nicht geladen werden!");
+        }
+
+        TableDTO[] tables = Json.MAPPER.readValue(response.body(), TableDTO[].class);
+        List<TableDTO> tableList = new ArrayList<>();
+
+        for (TableDTO table : tables) {
+            tableList.add(table);
+        }
+        return tableList;
     }
 }

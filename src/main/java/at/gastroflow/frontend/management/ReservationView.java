@@ -1,5 +1,6 @@
 package at.gastroflow.frontend.management;
 
+import at.gastroflow.backend.dto.TableDTO;
 import at.gastroflow.frontend.api.ReservationClient;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
@@ -151,7 +152,6 @@ public class ReservationView {
                 Ui.panel("Suche und Filter", filters),
                 Ui.panel("Alle Reservierungen", reservationRows)
         );
-        renderTableOverview();
         loadReservations();
     }
 
@@ -337,13 +337,21 @@ public class ReservationView {
 
         Label capacityLabel = new Label("Bitte Tisch auswählen");
         tableNumber.setOnAction(e -> {
-            int table = tableNumber.getValue();
-            if (table <= 6) {
-                capacityLabel.setText("4 Sitzplätze");
-            } else if (table <= 10) {
-                capacityLabel.setText("6 Sitzplätze");
-            } else {
-                capacityLabel.setText("8 Sitzplätze");
+            if (tableNumber.getValue() == null) {
+                capacityLabel.setText("Bitte Tisch auswählen");
+                return;
+            }
+
+            try {
+                List<TableDTO> tables = reservationClient.getTable(LocalDateTime.now());
+                for (TableDTO table : tables) {
+                    if (table.tableNumber == tableNumber.getValue()) {
+                        capacityLabel.setText(table.capacity + " Plätze");
+                        break;
+                    }
+                }
+            } catch (Exception ex) {
+                capacityLabel.setText("Kapazität nicht verfügbar");
             }
         });
 
@@ -618,54 +626,73 @@ public class ReservationView {
         return false;
     }
 
-    private int getTableCapacity(int tableNumber) {
-        if (tableNumber <= 6) {
-            return 4;
-        } else if (tableNumber <= 10) {
-            return 6;
+    private VBox createTableCard(TableDTO table) {
+        Label name = new Label("Tisch " + table.tableNumber);
+        name.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+
+        Label capacity = new Label(table.capacity + " Plätze");
+        Label status = new Label();
+
+        VBox card = new VBox(10);
+        card.setAlignment(Pos.CENTER);
+        card.setPadding(new Insets(15));
+        card.setPrefSize(150, 110);
+
+        String color = "white";
+        if (table.status.equals("FREI")) {
+            color = "#dcfce7";
+            status.setText("Frei");
+        } else if (table.status.equals("RESERVIERT")) {
+            color = "#fef3c7";
+            status.setText("Reserviert");
+        } else if (table.status.equals("BELEGT")) {
+            color = "#fee2e2";
+            status.setText("Belegt");
         } else {
-            return 8;
+            status.setText("Unbekannt");
         }
-    }
 
-    private VBox createTableCard(int tableNumber) {
-        Label tableName = new Label("Tisch " + tableNumber);
-        tableName.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
-        Label capacity = new Label(getTableCapacity(tableNumber) + " Plätze");
+        card.setStyle("-fx-background-color: " + color + ";"
+                + "-fx-border-color: #d8dfe8;"
+                + "-fx-background-radius: 8;"
+                + "-fx-border-radius: 8;");
 
-        VBox tableCard = new VBox(10);
-        tableCard.setAlignment(Pos.CENTER);
-        tableCard.setPadding(new Insets(15));
-        tableCard.setPrefSize(150, 110);
+        card.getChildren().addAll(name, capacity, status);
 
-        tableCard.setStyle("-fx-background-color: white;" +
-                        "-fx-border-color: #d8dfe8;" +
-                        "-fx-border-radius: 8;" +
-                        "-fx-background-radius: 8;"
-        );
-        tableCard.getChildren().addAll(tableName, capacity);
-        return tableCard;
+        return card;
     }
 
     private void renderTableOverview() {
         tableOverview.getChildren().clear();
-
         tableOverview.setHgap(15);
         tableOverview.setVgap(15);
         tableOverview.setAlignment(Pos.CENTER);
 
-        int column = 0;
-        int row = 0;
+        if (overviewDate.getValue() == null || overviewTime.getValue() == null) {
+            return;
+        }
+        try {
+            LocalDateTime dateTime = LocalDateTime.of(overviewDate.getValue(), overviewTime.getValue());
 
-        for (int tableNumber = 1; tableNumber <= 12; tableNumber++) {
-            VBox tableCard = createTableCard(tableNumber);
-            tableOverview.add(tableCard, column, row);
-            column++;
+            List<TableDTO> tables = reservationClient.getTable(dateTime);
 
-            if (column == 4) {
-                column = 0;
-                row++;
+            int column = 0;
+            int row = 0;
+
+            for (TableDTO table : tables) {
+                VBox card = createTableCard(table);
+
+                tableOverview.add(card, column, row);
+
+                column++;
+                if (column == 4) {
+                    column = 0;
+                    row++;
+                }
             }
+        } catch (Exception e) {
+            Label error = new Label("Tischbelegung konnte nicht geladen werden!");
+            tableOverview.add(error, 0, 0);
         }
     }
 

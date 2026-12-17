@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
@@ -354,6 +355,20 @@ public class ApiServer {
                 ReservationDTO dto = read(exchange, ReservationDTO.class);
 
                 send(exchange, 201, reservationController.createReservation(dto));
+            } else {
+                error(exchange, 405, "Methode nicht erlaubt!");
+            }
+        } else if (parts.length == 4 && parts[3].equals("availability")) {
+            if (method.equals("GET")) {
+                String query = exchange.getRequestURI().getQuery();
+
+                if (query == null || !query.startsWith("dateTime=")) {
+                    throw new IllegalArgumentException("Datum und Uhrzeit fehlen!");
+                }
+                String dateTimeText = query.substring(9);
+                LocalDateTime dateTime = LocalDateTime.parse(dateTimeText);
+
+                send(exchange, 200, reservationController.getTable(dateTime));
             } else {
                 error(exchange, 405, "Methode nicht erlaubt!");
             }
