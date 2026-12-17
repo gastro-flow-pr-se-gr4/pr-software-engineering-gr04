@@ -1,12 +1,14 @@
 package at.gastroflow.backend.controller;
 
 import at.gastroflow.backend.dto.ReservationDTO;
+import at.gastroflow.backend.dto.TableDTO;
 import at.gastroflow.backend.mapper.ReservationMapper;
 import at.gastroflow.backend.model.Reservation;
 import at.gastroflow.backend.model.ReservationStatus;
 import at.gastroflow.backend.service.ReservationService;
 
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -61,5 +63,9 @@ public class ReservationController {
 
     public void changeStatus(UUID id, ReservationStatus status) throws SQLException {
         reservationService.changeStatus(id, status);
+    }
+
+    public List<TableDTO> getTable(LocalDateTime dateTime) throws SQLException {
+        return reservationService.getTable(dateTime);
     }
 }

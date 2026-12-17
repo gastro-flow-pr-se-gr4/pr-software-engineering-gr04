@@ -1,10 +1,13 @@
 package at.gastroflow.backend.service;
 
 import at.gastroflow.backend.dao.ReservationDAO;
+import at.gastroflow.backend.dto.TableDTO;
 import at.gastroflow.backend.model.Reservation;
 import at.gastroflow.backend.model.ReservationStatus;
 
 import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -134,6 +137,36 @@ public class ReservationService {
 
     public void cancelReservation(UUID id) throws SQLException {
         changeStatus(id, ReservationStatus.STORNIERT);
+    }
+
+    public List<TableDTO> getTable(LocalDateTime dateTime) throws SQLException {
+        if (dateTime == null) {
+            throw new IllegalArgumentException("Datum oder Uhrzeit fehlt!");
+        }
+
+        List<Reservation> reservations = reservationDAO.findAll();
+        List<TableDTO> tables = new ArrayList<>();
+
+        for (int i = 1; i <= 12; i++) {
+            TableDTO table = new TableDTO();
+            table.tableNumber = i;
+            table.capacity = getTableCapacity(i);
+            table.status = "FREI";
+
+            for (Reservation reservation : reservations) {
+                if (reservation.getTableNumber() == i) {
+                    if (!dateTime.isBefore(reservation.getStartTime()) && dateTime.isBefore(reservation.getEndTime())) {
+                        if (reservation.getStatus() == ReservationStatus.BESTAETIGT) {
+                            table.status = "RESERVIERT";
+                        } else if (reservation.getStatus() == ReservationStatus.ERSCHIENEN) {
+                            table.status = "BELEGT";
+                        }
+                    }
+                }
+            }
+            tables.add(table);
+        }
+        return tables;
     }
 
 }
