@@ -316,8 +316,9 @@ public class ReservationView {
     }
 
     private void showReservationDialog(ReservationDTO existingReservation) {
+        boolean isNew = existingReservation == null || existingReservation.id == null;
         Dialog<ButtonType> dialog = new Dialog<>();
-        if (existingReservation == null) {
+        if (isNew) {
             dialog.setTitle("Neue Reservierung");
             dialog.setHeaderText("Reservierungsdaten eingeben");
         } else {
@@ -367,13 +368,18 @@ public class ReservationView {
         }
         startTime.setValue(LocalTime.of(18, 0));
         endTime.setValue(LocalTime.of(20, 0));
+
         TextArea notes = new TextArea();
         notes.setPrefRowCount(3);
+
         if (existingReservation != null) {
             guestName.setText(existingReservation.guestName);
             phone.setText(existingReservation.phone);
             email.setText(existingReservation.email);
-            guests.setText(String.valueOf(existingReservation.guests));
+
+            if (existingReservation.guests > 0) {
+                guests.setText(String.valueOf(existingReservation.guests));
+            }
             tableNumber.setValue(existingReservation.tableNumber);
             date.setValue(existingReservation.startTime.toLocalDate());
             startTime.setValue(existingReservation.startTime.toLocalTime());
@@ -396,6 +402,7 @@ public class ReservationView {
         grid.add(guests, 1, 3);
         grid.add(new Label("Tisch:"), 0, 4);
         grid.add(tableNumber, 1, 4);
+        grid.add(capacityLabel, 2, 4);
         grid.add(new Label("Datum:"), 0, 5);
         grid.add(date, 1, 5);
         grid.add(new Label("Beginn:"), 0, 6);
@@ -404,9 +411,7 @@ public class ReservationView {
         grid.add(endTime, 1, 7);
         grid.add(new Label("Anmerkungen:"), 0, 8);
         grid.add(notes, 1, 8);
-        grid.add(new Label("Tisch:"), 0, 4);
-        grid.add(tableNumber, 1, 4);
-        grid.add(capacityLabel, 2, 4);
+
         dialog.getDialogPane().setContent(grid);
 
         ButtonType saveButton = new ButtonType("Speichern", ButtonBar.ButtonData.OK_DONE);
@@ -414,8 +419,8 @@ public class ReservationView {
                 saveButton,
                 ButtonType.CANCEL
         );
-
         Button save = (Button) dialog.getDialogPane().lookupButton(saveButton);
+
         save.addEventFilter(ActionEvent.ACTION, event -> {
             try {
                 if (tableNumber.getValue() == null) {
@@ -426,23 +431,21 @@ public class ReservationView {
                     throw new IllegalArgumentException("Bitte ein Datum auswählen!");
                 }
 
+                if (startTime.getValue() == null || endTime.getValue() == null) {
+                    throw new IllegalArgumentException("Bitte eine Uhrzeit auswählen!");
+                }
+
                 ReservationDTO reservation = new ReservationDTO();
                 reservation.guestName = guestName.getText();
                 reservation.phone = phone.getText();
                 reservation.email = email.getText();
                 reservation.guests = Integer.parseInt(guests.getText());
                 reservation.tableNumber = tableNumber.getValue();
-                reservation.startTime = LocalDateTime.of(
-                        date.getValue(),
-                        startTime.getValue()
-                );
-                reservation.endTime = LocalDateTime.of(
-                        date.getValue(),
-                        endTime.getValue()
-                );
-
+                reservation.startTime = LocalDateTime.of(date.getValue(), startTime.getValue());
+                reservation.endTime = LocalDateTime.of(date.getValue(), endTime.getValue());
                 reservation.notes = notes.getText();
-                if (existingReservation == null) {
+
+                if (isNew) {
                     reservationClient.saveReservation(reservation);
                 } else {
                     reservation.id = existingReservation.id;
@@ -452,9 +455,6 @@ public class ReservationView {
 
             } catch (NumberFormatException e) {
                 showError("Bitte eine gültige Personenanzahl eingeben!");
-                event.consume();
-            } catch (DateTimeParseException e) {
-                showError("Bitte die Uhrzeit im Format HH:mm eingeben!");
                 event.consume();
             } catch (Exception e) {
                 showError(e.getMessage());
@@ -658,8 +658,42 @@ public class ReservationView {
                 + "-fx-border-radius: 8;");
 
         card.getChildren().addAll(name, capacity, status);
-
+        card.setStyle(card.getStyle() + "-fx-cursor: hand;");
+        card.setOnMouseClicked(e -> {
+            if (table.status.equals("FREI")) {
+                addReservationForTable(table);
+            } else {
+                showTableDetails(table);
+            }
+        });
         return card;
+    }
+
+    private void addReservationForTable(TableDTO table) {
+        ReservationDTO reservation = new ReservationDTO();
+        reservation.tableNumber = table.tableNumber;
+        reservation.startTime = LocalDateTime.of(overviewDate.getValue(), overviewTime.getValue());
+        reservation.endTime = reservation.startTime.plusHours(2);
+        showReservationDialog(reservation);
+    }
+
+    private void showTableDetails(TableDTO table) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Tischdetails");
+        alert.setHeaderText("Tisch " + table.tableNumber);
+
+        if (table.status.equals("FREI")) {
+            alert.setContentText(
+                    "Der Tisch ist frei.\n" + "Kapazität: " + table.capacity + " Plätze");
+        } else {
+            alert.setContentText(
+                    "Name: " + table.guestName + "\n"
+                            + "Personen: " + table.guests + "\n"
+                            + "Beginn: " + table.startTime + "\n"
+                            + "Ende: " + table.endTime + "\n"
+                            + "Status: " + table.status);
+        }
+        alert.showAndWait();
     }
 
     private void renderTableOverview() {

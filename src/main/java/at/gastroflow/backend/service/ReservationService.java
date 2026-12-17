@@ -161,6 +161,14 @@ public class ReservationService {
                         } else if (reservation.getStatus() == ReservationStatus.ERSCHIENEN) {
                             table.status = "BELEGT";
                         }
+                        if (table.status.equals("RESERVIERT") || table.status.equals("BELEGT")) {
+                            table.guestName = reservation.getGuestName();
+                            table.guests = reservation.getGuests();
+                            table.startTime = reservation.getStartTime();
+                            table.endTime = reservation.getEndTime();
+
+                            break;
+                        }
                     }
                 }
             }
