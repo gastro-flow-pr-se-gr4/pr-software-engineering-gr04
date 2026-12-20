@@ -366,11 +366,15 @@ public class ApiServer {
                     throw new IllegalArgumentException("Datum und Uhrzeit fehlen!");
                 }
                 String dateTimeText = query.substring(9);
-                LocalDateTime dateTime = LocalDateTime.parse(dateTimeText);
 
-                send(exchange, 200, reservationController.getTable(dateTime));
+                try {
+                    LocalDateTime dateTime = LocalDateTime.parse(dateTimeText);
+                    send(exchange, 200, reservationController.getTable(dateTime));
+                } catch (DateTimeParseException e) {
+                    error(exchange, 400, "Ungültiges Datum oder ungültige Uhrzeit!");
+                }
             } else {
-                error(exchange, 405, "Methode nicht erlaubt!");
+                error(exchange, 405, "Nicht erlaubt!");
             }
         } else if (parts.length == 4) {
             UUID id = UUID.fromString(parts[3]);

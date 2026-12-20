@@ -156,6 +156,7 @@ public class ReservationView {
     }
 
     private void loadReservations() {
+        renderTableOverview();
         try {
             allReservations = reservationClient.getAllReservations();
             updateStatistics(allReservations);
@@ -194,11 +195,12 @@ public class ReservationView {
             if (nameMatches && dateMatches && statusMatches && tableMatches && timeMatches) {
                 filteredReservations.add(reservation);
             }
-            if ("Neueste zuerst".equals(sortFilter.getValue())) {
-                Collections.reverse(filteredReservations);
-            }
+
         }
 
+        if ("Neueste zuerst".equals(sortFilter.getValue())) {
+            Collections.reverse(filteredReservations);
+        }
         if (filteredReservations.isEmpty()) {
             reservationRows.getChildren().add(new Label("Keine Reservierungen gefunden."));
         } else {
@@ -559,7 +561,7 @@ public class ReservationView {
         if (selectedTable == null || selectedTable.equals("Alle Tische")) {
             return true;
         }
-        return selectedTable.equals("Tisch: " + reservation.tableNumber);
+        return selectedTable.equals("Tisch " + reservation.tableNumber);
     }
 
     private VBox createStatistic(String title, Label value) {
