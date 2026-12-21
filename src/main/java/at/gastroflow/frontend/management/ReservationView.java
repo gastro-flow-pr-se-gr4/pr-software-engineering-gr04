@@ -39,13 +39,19 @@ public class ReservationView {
     private final DatePicker overviewDate = new DatePicker();
     private final ComboBox<LocalTime> overviewTime = new ComboBox<>();
 
+
     private final Label totalReservationsLabel = new Label("0");
     private final Label expectedGuestsLabel = new Label("0");
     private final Label arrivedLabel = new Label("0");
     private final Label cancelledLabel = new Label("0");
+    private final boolean management;
 
     public Node build() {
         return Ui.page(buildContent());
+    }
+
+    public ReservationView(boolean management) {
+        this.management = management;
     }
 
     public VBox buildContent() {

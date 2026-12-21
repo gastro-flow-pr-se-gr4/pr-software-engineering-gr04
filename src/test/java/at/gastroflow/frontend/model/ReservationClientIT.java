@@ -9,7 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class ReservationClientTest {
+public class ReservationClientIT {
 
     private final ReservationClient client = new ReservationClient();
 

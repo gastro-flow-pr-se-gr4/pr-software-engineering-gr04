@@ -53,7 +53,7 @@ public class ManagementController {
                 () -> new DayOverviewView().build());
 
         addSection("▤", "Reservierungen",
-                () -> new ReservationView().build());
+                () -> new ReservationView(true).build());
 
         addSection("≡", "Bestellungen",
                 () -> new OrdersView().build());

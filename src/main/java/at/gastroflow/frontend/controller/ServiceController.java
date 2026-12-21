@@ -119,7 +119,7 @@ public class ServiceController {
     }
 
     private void showReservations() {
-        ReservationView reservationView = new ReservationView();
+        ReservationView reservationView = new ReservationView(false);
 
         reservationPage.setContent(
                 reservationView.buildContent()
