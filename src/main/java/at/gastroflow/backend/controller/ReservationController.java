@@ -68,4 +68,8 @@ public class ReservationController {
     public List<TableDTO> getTable(LocalDateTime dateTime) throws SQLException {
         return reservationService.getTable(dateTime);
     }
+
+    public void deleteReservation(UUID id) throws SQLException {
+        reservationService.deleteReservation(id);
+    }
 }

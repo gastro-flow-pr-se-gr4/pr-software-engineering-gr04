@@ -240,7 +240,7 @@ public class ReservationView {
     }
 
     private MenuButton createActions(ReservationDTO reservation) {
-        MenuButton actions = new MenuButton("Aktionen");
+        MenuButton actions = new MenuButton("Verwalten");
         actions.getStyleClass().add("secondary-button");
 
         if (reservation.status.equals("BESTAETIGT")) {
@@ -266,6 +266,10 @@ public class ReservationView {
             MenuItem complete = new MenuItem("Abschließen");
             complete.setOnAction(e -> completeReservation(reservation));
             actions.getItems().add(complete);
+        } else if (reservation.status.equals("ABGESCHLOSSEN") || reservation.status.equals("STORNIERT") || reservation.status.equals("NICHT_ERSCHIENEN")) {
+            MenuItem delete = new MenuItem("Endgültig löschen");
+            delete.setOnAction(e -> deleteReservation(reservation));
+            actions.getItems().add(delete);
         } else {
             actions.setDisable(true);
         }
@@ -289,7 +293,7 @@ public class ReservationView {
                 createCell("Datum", 100),
                 createCell("Uhrzeit", 120),
                 createCell("Status", 150),
-                createCell("Aktionen", 180)
+                createCell("Verwalten", 180)
         );
         header.setStyle("-fx-font-weight: bold;");
         return header;
@@ -498,6 +502,22 @@ public class ReservationView {
         }
     }
 
+    private void deleteReservation(ReservationDTO reservation) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Reservierung löschen");
+        alert.setHeaderText("Reservierung endgültig löschen?");
+        alert.setContentText("Die Reservierung von " + reservation.guestName + " wird gelöscht.");
+
+        if (alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+            try {
+                reservationClient.deleteReservation(reservation.id);
+                loadReservations();
+            } catch (Exception e) {
+                showError(e.getMessage());
+            }
+        }
+    }
+
     private void markAsArrived(ReservationDTO reservation) {
         try {
             reservationClient.changeStatus(reservation.id, "ERSCHIENEN");
@@ -539,7 +559,11 @@ public class ReservationView {
     private boolean matchesStatus(ReservationDTO reservation) {
         String selectedStatus = statusFilter.getValue();
 
-        if (selectedStatus == null || selectedStatus.equals("Alle Status")) {
+        if (selectedStatus == null || selectedStatus.equals("Aktuelle Reservierungen")) {
+            return reservation.status.equals("BESTAETIGT") || reservation.status.equals("ERSCHIENEN");
+        }
+
+        if (selectedStatus.equals("Aktuelle Reservierungen")) {
             return true;
         }
         if (selectedStatus.equals("Bestätigt")) {

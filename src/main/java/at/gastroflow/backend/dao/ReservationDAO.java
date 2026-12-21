@@ -130,4 +130,14 @@ public class ReservationDAO {
             throw new SQLException("SQL-Datei konnte nicht gelesen werden!", e);
         }
     }
+
+    public void delete(UUID id) throws SQLException {
+        String sql = "DELETE FROM reservations WHERE id = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+            preparedStatement.setObject(1, id);
+            preparedStatement.executeUpdate();
+        }
+    }
 }

@@ -407,6 +407,14 @@ public class ApiServer {
             } else {
                 error(exchange, 405, "Methode nicht erlaubt!");
             }
+        } else if (parts.length == 5 && parts[4].equals("delete")) {
+            UUID id = UUID.fromString(parts[3]);
+            if (method.equals("DELETE")) {
+                reservationController.deleteReservation(id);
+                send(exchange, 200, Map.of("message", "Reservierung gelöscht!"));
+            } else {
+                error(exchange, 405, "Methode nicht erlaubt!");
+            }
         } else {
             error(exchange, 404, "Adresse nicht gefunden!");
         }

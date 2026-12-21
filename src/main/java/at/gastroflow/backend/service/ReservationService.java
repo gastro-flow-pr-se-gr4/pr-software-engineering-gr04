@@ -177,4 +177,16 @@ public class ReservationService {
         return tables;
     }
 
+    public synchronized void deleteReservation(UUID id) throws SQLException {
+        Reservation reservation = reservationDAO.findById(id);
+        if (reservation == null) {
+            throw new IllegalArgumentException("Reservierung nicht gefunden!");
+        }
+
+        if (reservation.getStatus() == ReservationStatus.BESTAETIGT || reservation.getStatus() == ReservationStatus.ERSCHIENEN) {
+            throw new IllegalArgumentException("Aktive Reservierungen dürfen nicht gelöscht werden!");
+        }
+        reservationDAO.delete(id);
+    }
+
 }

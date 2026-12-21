@@ -144,4 +144,17 @@ public class ReservationClient {
         }
         return tableList;
     }
+
+    public void deleteReservation(UUID id) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url + "/" + id + "/delete"))
+                .DELETE()
+                .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            JsonNode error = Json.MAPPER.readTree(response.body());
+            throw new RuntimeException(error.get("error").asText());
+        }
+    }
 }
