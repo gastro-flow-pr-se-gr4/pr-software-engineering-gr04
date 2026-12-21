@@ -38,7 +38,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void calculateTotal() {
+    void testCalculateTotal() {
         List<OrderItem> items = new ArrayList<>();
         items.add(createItem("14.50", 2));
         items.add(createItem("3.50", 1));
@@ -48,20 +48,19 @@ class OrderServiceTest {
     }
 
     @Test
-    void calculateEmptyTotal() {
+    void testCalculateEmptyTotal() {
         Order order = createOrder(new ArrayList<>());
         assertEquals(BigDecimal.ZERO, orderService.calculateTotal(order));
     }
 
     @Test
-    void emptyOrder() {
+    void testEmptyOrder() {
         Order order = createOrder(new ArrayList<>());
-
         assertThrows(IllegalArgumentException.class, () -> orderService.save(order));
     }
 
     @Test
-    void invalidTableNumber() {
+    void testInvalidTableNumber() {
         Order order = new Order(
                 UUID.randomUUID(),
                 0,
@@ -73,7 +72,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void missingWaiter() {
+    void testMissingWaiter() {
         Order order = new Order(
                 UUID.randomUUID(),
                 4,
@@ -86,7 +85,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void invalidGuests() {
+    void testInvalidGuests() {
         Order order = new Order(
                 UUID.randomUUID(),
                 4,
@@ -98,7 +97,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void invalidQuantity() {
+    void testInvalidQuantity() {
         Order order = createOrder(
                 List.of(createItem("14.50", 0))
         );
@@ -106,7 +105,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void quantityTooHigh() {
+    void testQuantityTooHigh() {
         Order order = createOrder(
                 List.of(createItem("14.50", 100))
         );
@@ -114,7 +113,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void negativePrice() {
+    void testNgativePrice() {
         Order order = createOrder(
                 List.of(createItem("-5.00", 1))
         );
@@ -122,7 +121,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void missingProductId() {
+    void testMissingProductId() {
         OrderItem item = new OrderItem(
                 null,
                 "Wiener Schnitzel",
@@ -137,7 +136,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void missingProductName() {
+    void testMissingProductName() {
         OrderItem item = new OrderItem(
                 UUID.randomUUID(),
                 "",
@@ -152,7 +151,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void noteTooLong() {
+    void testNoteTooLong() {
         OrderItem item = new OrderItem(
                 UUID.randomUUID(),
                 "Wiener Schnitzel",
@@ -167,7 +166,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void blankProductName() {
+    void testEmptyProductName() {
         OrderItem item = new OrderItem(
                 UUID.randomUUID(),
                 "   ",
@@ -182,7 +181,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void missingCategory() {
+    void testMissingCategory() {
         OrderItem item = new OrderItem(
                 UUID.randomUUID(),
                 "Wiener Schnitzel",
@@ -197,7 +196,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void blankCategory() {
+    void testEmptyCategory() {
         OrderItem item = new OrderItem(
                 UUID.randomUUID(),
                 "Wiener Schnitzel",
@@ -212,7 +211,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void missingOrderItem() {
+    void testMissingOrderItem() {
         List<OrderItem> items = new ArrayList<>();
         items.add(null);
 
@@ -221,12 +220,12 @@ class OrderServiceTest {
     }
 
     @Test
-    void missingOrder() {
+    void testMissingOrder() {
         assertThrows(IllegalArgumentException.class, () -> orderService.save(null));
     }
 
     @Test
-    void missingPrice() {
+    void testMissingPrice() {
         OrderItem item = new OrderItem(
                 UUID.randomUUID(),
                 "Wiener Schnitzel",
