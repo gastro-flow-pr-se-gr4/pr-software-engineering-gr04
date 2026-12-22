@@ -391,4 +391,55 @@ class ReservationServiceTest {
             removeTestReservation(reservation);
         }
     }
+
+    //Doppelreservierung testen
+    private boolean trySaveReservation(Reservation reservation) throws SQLException {
+        try {
+            reservationService.saveReservation(reservation);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private void saveTestReservation(Reservation reservation) {
+        try {
+            reservationService.saveReservation(reservation);
+        } catch (IllegalArgumentException e) {
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Test
+    void testConcurrentReservations() throws Exception {
+        LocalDateTime start = LocalDateTime.of(2027, 2, 17, 18, 0);
+        LocalDateTime end = LocalDateTime.of(2027, 2, 17, 20, 0);
+
+        Reservation reservation1 = new Reservation(9, "Max Mustermann", "", "", 2, start, end, "");
+        Reservation reservation2 = new Reservation(9, "Anna Musterfrau", "", "", 2, start, end, "");
+
+        Thread firstThread = new Thread(() -> saveTestReservation(reservation1));
+        Thread secondThread = new Thread(() -> saveTestReservation(reservation2));
+
+        try {
+            firstThread.start();
+            secondThread.start();
+
+            firstThread.join();
+            secondThread.join();
+
+            int savedReservations = 0;
+            if (reservationService.getReservationById(reservation1.getId()) != null) {
+                savedReservations++;
+            }
+            if (reservationService.getReservationById(reservation2.getId()) != null) {
+                savedReservations++;
+            }
+            assertEquals(1, savedReservations);
+        } finally {
+            removeTestReservation(reservation1);
+            removeTestReservation(reservation2);
+        }
+    }
 }

@@ -17,7 +17,6 @@ import javafx.scene.control.MenuItem;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -75,6 +74,7 @@ public class ReservationView {
         dateFilter.setPrefWidth(180);
         dateFilter.setOnAction(e -> filterReservations());
         statusFilter.getItems().setAll(
+                "Aktuelle Reservierungen",
                 "Alle Status",
                 "Bestätigt",
                 "Erschienen",
@@ -82,7 +82,8 @@ public class ReservationView {
                 "Storniert",
                 "Nicht erschienen"
         );
-        statusFilter.setValue("Alle Status");
+
+        statusFilter.setValue("Aktuelle Reservierungen");
         statusFilter.setPrefWidth(180);
         statusFilter.setOnAction(e -> filterReservations());
 
@@ -118,7 +119,7 @@ public class ReservationView {
         resetButton.setOnAction(e -> {
             searchField.clear();
             dateFilter.setValue(null);
-            statusFilter.setValue("Alle Status");
+            statusFilter.setValue("Aktuelle Reservierungen");
             tableFilter.setValue("Alle Tische");
             timeFilter.setValue("Alle Zeiträume");
             sortFilter.setValue("Älteste zuerst");
@@ -272,7 +273,7 @@ public class ReservationView {
             MenuItem complete = new MenuItem("Abschließen");
             complete.setOnAction(e -> completeReservation(reservation));
             actions.getItems().add(complete);
-        } else if (reservation.status.equals("ABGESCHLOSSEN") || reservation.status.equals("STORNIERT") || reservation.status.equals("NICHT_ERSCHIENEN")) {
+        } else if (management && (reservation.status.equals("ABGESCHLOSSEN") || reservation.status.equals("STORNIERT") || reservation.status.equals("NICHT_ERSCHIENEN"))) {
             MenuItem delete = new MenuItem("Endgültig löschen");
             delete.setOnAction(e -> deleteReservation(reservation));
             actions.getItems().add(delete);
@@ -565,13 +566,13 @@ public class ReservationView {
     private boolean matchesStatus(ReservationDTO reservation) {
         String selectedStatus = statusFilter.getValue();
 
-        if (selectedStatus == null || selectedStatus.equals("Aktuelle Reservierungen")) {
+        if (selectedStatus == null || selectedStatus.equals("Alle Status")) {
+            return true;
+        }
+        if (selectedStatus.equals("Aktuelle Reservierungen")) {
             return reservation.status.equals("BESTAETIGT") || reservation.status.equals("ERSCHIENEN");
         }
 
-        if (selectedStatus.equals("Aktuelle Reservierungen")) {
-            return true;
-        }
         if (selectedStatus.equals("Bestätigt")) {
             return reservation.status.equals("BESTAETIGT");
         } else if (selectedStatus.equals("Erschienen")) {
@@ -583,6 +584,7 @@ public class ReservationView {
         } else if (selectedStatus.equals("Nicht erschienen")) {
             return reservation.status.equals("NICHT_ERSCHIENEN");
         }
+
         return false;
     }
 

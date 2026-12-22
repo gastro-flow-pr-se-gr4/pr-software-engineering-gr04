@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -38,10 +39,7 @@ public class ReservationClientIT {
         ReservationDTO savedReservation = null;
 
         for (ReservationDTO r : reservations) {
-            if (r.guestName.equals("Elena")
-                    && r.tableNumber == 10
-                    && r.startTime.equals(reservation.startTime)
-                    && r.status.equals("BESTAETIGT")) {
+            if (r.guestName.equals("Elena") && r.tableNumber == 10 && r.startTime.equals(reservation.startTime) && r.status.equals("BESTAETIGT")) {
                 savedReservation = r;
             }
         }
@@ -75,10 +73,7 @@ public class ReservationClientIT {
         List<ReservationDTO> reservations = client.getAllReservations();
 
         for (ReservationDTO r : reservations) {
-            if (r.guestName.equals(reservation.guestName)
-                    && r.tableNumber == reservation.tableNumber
-                    && r.startTime.equals(reservation.startTime)
-                    && r.status.equals("BESTAETIGT")) {
+            if (r.guestName.equals(reservation.guestName) && r.tableNumber == reservation.tableNumber && r.startTime.equals(reservation.startTime) && r.status.equals("BESTAETIGT")) {
                 return r;
             }
         }
@@ -179,5 +174,42 @@ public class ReservationClientIT {
         assertThrows(RuntimeException.class, () -> {
             client.saveReservation(reservation);
         });
+    }
+
+    @Test
+    public void testDeleteCancelledReservation() throws Exception {
+        ReservationDTO reservation = createTestReservation();
+        client.saveReservation(reservation);
+
+        ReservationDTO savedReservation = findTestReservation(reservation);
+        assertNotNull(savedReservation);
+
+        UUID id = savedReservation.id;
+        client.cancelReservation(id);
+        client.deleteReservation(id);
+
+        assertThrows(RuntimeException.class, () -> {
+            client.getReservation(id);
+        });
+    }
+
+    @Test
+    public void testDeleteActiveReservation() throws Exception {
+        ReservationDTO reservation = createTestReservation();
+        client.saveReservation(reservation);
+
+        ReservationDTO savedReservation = findTestReservation(reservation);
+        assertNotNull(savedReservation);
+
+        UUID id = savedReservation.id;
+        try {
+            assertThrows(RuntimeException.class, () -> {
+                client.deleteReservation(id);
+            });
+            assertNotNull(client.getReservation(id));
+        } finally {
+            client.cancelReservation(id);
+            client.deleteReservation(id);
+        }
     }
 }

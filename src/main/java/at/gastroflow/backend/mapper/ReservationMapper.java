@@ -4,8 +4,6 @@ import at.gastroflow.backend.dto.ReservationDTO;
 import at.gastroflow.backend.model.Reservation;
 import at.gastroflow.backend.model.ReservationStatus;
 
-import java.time.LocalDateTime;
-
 public class ReservationMapper {
 
     public static ReservationDTO toDTO(Reservation reservation) {

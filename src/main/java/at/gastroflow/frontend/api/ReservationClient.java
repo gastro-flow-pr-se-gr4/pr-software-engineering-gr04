@@ -4,7 +4,6 @@ import at.gastroflow.backend.api.Json;
 import at.gastroflow.backend.dto.ReservationDTO;
 import at.gastroflow.backend.dto.TableDTO;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.net.URI;
