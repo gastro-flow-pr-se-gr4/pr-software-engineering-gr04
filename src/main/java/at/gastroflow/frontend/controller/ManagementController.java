@@ -8,6 +8,7 @@ import at.gastroflow.frontend.management.MenuView;
 import at.gastroflow.frontend.management.OrdersView;
 import at.gastroflow.frontend.management.SettingsView;
 import at.gastroflow.frontend.management.StaffView;
+import at.gastroflow.frontend.management.ReservationView;
 
 import javafx.fxml.FXML;
 import javafx.scene.Node;
@@ -39,7 +40,6 @@ public class ManagementController {
 
     @FXML
     private void initialize() {
-
         addSection("▦", "Dashboard",
                 () -> new DashboardView(this::showSection).build());
 
@@ -52,8 +52,8 @@ public class ManagementController {
         addSection("◷", "Tagesübersicht",
                 () -> new DayOverviewView().build());
 
-        addSection("▤", "Kalender",
-                () -> new CalendarView().build());
+        addSection("▤", "Reservierungen",
+                () -> new ReservationView(true).build());
 
         addSection("≡", "Bestellungen",
                 () -> new OrdersView().build());
