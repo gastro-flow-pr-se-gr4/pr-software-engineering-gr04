@@ -9,7 +9,6 @@ import java.time.LocalDateTime;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ReservationServiceTest {
-
     private final ReservationService reservationService = new ReservationService();
 
     @Test
@@ -169,9 +168,13 @@ class ReservationServiceTest {
     //TestMethode
     private void removeTestReservation(Reservation reservation) throws SQLException {
         Reservation savedReservation = reservationService.getReservationById(reservation.getId());
+
         if (savedReservation != null) {
             if (savedReservation.getStatus() == ReservationStatus.BESTAETIGT) {
                 reservationService.cancelReservation(reservation.getId());
+            } else if (savedReservation.getStatus() == ReservationStatus.ERSCHIENEN) {
+                reservationService.changeStatus(reservation.getId(), ReservationStatus.ABGESCHLOSSEN
+                );
             }
             reservationService.deleteReservation(reservation.getId());
         }
@@ -283,6 +286,107 @@ class ReservationServiceTest {
             });
             Reservation savedReservation = reservationService.getReservationById(reservation.getId());
             assertEquals(3, savedReservation.getGuests());
+        } finally {
+            removeTestReservation(reservation);
+        }
+    }
+
+    private Reservation createTestReservation() {
+        return new Reservation(
+                8, "Testgast", "", "", 2,
+                LocalDateTime.of(2027, 2, 16, 18, 0),
+                LocalDateTime.of(2027, 2, 16, 20, 0),
+                ""
+        );
+    }
+
+    @Test
+    void testStatus() {
+        Reservation reservation = createTestReservation();
+        assertEquals(ReservationStatus.BESTAETIGT, reservation.getStatus());
+    }
+
+    @Test
+    void testArrivedStatus() throws SQLException {
+        Reservation reservation = createTestReservation();
+        reservationService.saveReservation(reservation);
+
+        try {
+            reservationService.changeStatus(reservation.getId(), ReservationStatus.ERSCHIENEN);
+            Reservation savedReservation = reservationService.getReservationById(reservation.getId());
+            assertEquals(ReservationStatus.ERSCHIENEN, savedReservation.getStatus());
+        } finally {
+            removeTestReservation(reservation);
+        }
+    }
+
+    @Test
+    void testCompletedStatus() throws SQLException {
+        Reservation reservation = createTestReservation();
+        reservationService.saveReservation(reservation);
+
+        try {
+            reservationService.changeStatus(reservation.getId(), ReservationStatus.ERSCHIENEN);
+            reservationService.changeStatus(reservation.getId(), ReservationStatus.ABGESCHLOSSEN);
+            Reservation savedReservation = reservationService.getReservationById(reservation.getId());
+            assertEquals(ReservationStatus.ABGESCHLOSSEN, savedReservation.getStatus());
+        } finally {
+            removeTestReservation(reservation);
+        }
+    }
+
+    @Test
+    void testSoniertStatus() throws SQLException {
+        Reservation reservation = createTestReservation();
+        reservationService.saveReservation(reservation);
+
+        try {
+            reservationService.cancelReservation(reservation.getId());
+            Reservation savedReservation = reservationService.getReservationById(reservation.getId());
+            assertEquals(ReservationStatus.STORNIERT, savedReservation.getStatus());
+        } finally {
+            removeTestReservation(reservation);
+        }
+    }
+
+    @Test
+    void testNoShowStatus() throws SQLException {
+        Reservation reservation = createTestReservation();
+        reservationService.saveReservation(reservation);
+
+        try {
+            reservationService.changeStatus(reservation.getId(), ReservationStatus.NICHT_ERSCHIENEN);
+            Reservation savedReservation = reservationService.getReservationById(reservation.getId());
+            assertEquals(ReservationStatus.NICHT_ERSCHIENEN, savedReservation.getStatus());
+        } finally {
+            removeTestReservation(reservation);
+        }
+    }
+
+    @Test
+    void testInvalidStatusChange() throws SQLException {
+        Reservation reservation = createTestReservation();
+        reservationService.saveReservation(reservation);
+
+        try {
+            assertThrows(IllegalArgumentException.class, () -> {
+                reservationService.changeStatus(reservation.getId(), ReservationStatus.ABGESCHLOSSEN);
+            });
+        } finally {
+            removeTestReservation(reservation);
+        }
+    }
+
+    @Test
+    void testChangeStorniertReservation() throws SQLException {
+        Reservation reservation = createTestReservation();
+        reservationService.saveReservation(reservation);
+
+        try {
+            reservationService.cancelReservation(reservation.getId());
+            assertThrows(IllegalArgumentException.class, () -> {
+                reservationService.changeStatus(reservation.getId(), ReservationStatus.BESTAETIGT);
+            });
         } finally {
             removeTestReservation(reservation);
         }
