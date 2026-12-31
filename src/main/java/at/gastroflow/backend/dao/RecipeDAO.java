@@ -61,6 +61,20 @@ public class RecipeDAO {
         return new Recipe(productId, items);
     }
 
+    public boolean isIngredientUsed(UUID ingredientId) throws SQLException {
+        String sql = "SELECT 1 FROM recipe_items WHERE ingredient_id = ? LIMIT 1";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+
+            preparedStatement.setObject(1, ingredientId);
+
+            try (ResultSet result = preparedStatement.executeQuery()) {
+                return result.next();
+            }
+        }
+    }
+
     public void save(Recipe recipe) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
             connection.setAutoCommit(false);

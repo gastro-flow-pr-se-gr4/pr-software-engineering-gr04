@@ -106,6 +106,16 @@ public class RecipeDAOTest {
     }
 
     @Test
+    public void testIsIngredientUsed() throws SQLException {
+        assertTrue(recipeDAO.isIngredientUsed(flour.getId()));
+        assertFalse(recipeDAO.isIngredientUsed(UUID.randomUUID()));
+
+        recipeDAO.delete(product.getId());
+
+        assertFalse(recipeDAO.isIngredientUsed(flour.getId()));
+    }
+
+    @Test
     public void testDeleteProductDeletesRecipe() throws SQLException {
         productDAO.delete(product.getId());
 
