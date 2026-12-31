@@ -23,6 +23,12 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 import at.gastroflow.backend.controller.OrderController;
+import at.gastroflow.backend.controller.IngredientController;
+import at.gastroflow.backend.dao.IngredientDAO;
+import at.gastroflow.backend.dto.IngredientDTO;
+import at.gastroflow.backend.controller.RecipeController;
+import at.gastroflow.backend.dao.RecipeDAO;
+import at.gastroflow.backend.dto.RecipeDTO;
 import at.gastroflow.backend.controller.ProductController;
 import at.gastroflow.backend.dao.OrderDAO;
 import at.gastroflow.backend.dao.ProductDAO;
@@ -41,6 +47,10 @@ public class ApiServer {
     private final ProductDAO productDAO = new ProductDAO();
     private final ReservationController reservationController = new ReservationController();
     private final ReservationDAO reservationDAO = new ReservationDAO();
+    private final IngredientController ingredientController = new IngredientController();
+    private final IngredientDAO ingredientDAO = new IngredientDAO();
+    private final RecipeController recipeController = new RecipeController();
+    private final RecipeDAO recipeDAO = new RecipeDAO();
 
     private HttpServer server;
 
@@ -49,6 +59,8 @@ public class ApiServer {
             orderDAO.createTables();
             productDAO.createTables();
             reservationDAO.createTables();
+            ingredientDAO.createTables();
+            recipeDAO.createTables();
         } catch (SQLException e) {
             throw new IOException("Datenbankfehler!", e);
         }
@@ -96,6 +108,10 @@ public class ApiServer {
 
             } else if (path.equals("/api/reservations") || path.startsWith("/api/reservations/")) {
                 handleReservations(exchange, method, path);
+            } else if (path.equals("/api/ingredients") || path.startsWith("/api/ingredients/")) {
+                handleIngredients(exchange, method, path);
+            } else if (path.equals("/api/recipes") || path.startsWith("/api/recipes/")) {
+                handleRecipes(exchange, method, path);
 
             } else if (path.equals("/api/revenue")) {
                 handleRevenue(exchange, method);
@@ -417,6 +433,80 @@ public class ApiServer {
             }
         } else {
             error(exchange, 404, "Adresse nicht gefunden!");
+        }
+    }
+
+    private void handleIngredients(HttpExchange exchange, String method, String path) throws IOException, SQLException {
+        String[] parts = path.split("/");
+
+        if (parts.length == 3) {
+            if (method.equals("GET")) {
+                send(exchange, 200, ingredientController.getAllIngredients());
+            } else if (method.equals("POST")) {
+                IngredientDTO dto = read(exchange, IngredientDTO.class);
+                send(exchange, 201, ingredientController.createIngredient(dto));
+            } else {
+                error(exchange, 405, "Methode nicht erlaubt!");
+            }
+            return;
+        }
+
+        if (parts.length > 5 || (parts.length == 5 && !parts[4].equals("restore"))) {
+            error(exchange, 404, "Adresse nicht gefunden!");
+            return;
+        }
+
+        UUID id;
+        try {
+            id = UUID.fromString(parts[3]);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Ungültige Zutaten-ID!");
+        }
+
+        if (parts.length == 5) {
+            if (method.equals("PUT")) {
+                send(exchange, 200, ingredientController.restoreIngredient(id));
+            } else {
+                error(exchange, 405, "Methode nicht erlaubt!");
+            }
+        } else if (method.equals("GET")) {
+            send(exchange, 200, ingredientController.getIngredient(id));
+        } else if (method.equals("PUT")) {
+            IngredientDTO dto = read(exchange, IngredientDTO.class);
+            send(exchange, 200, ingredientController.updateIngredient(id, dto));
+        } else if (method.equals("DELETE")) {
+            //DELETE archiviert nur, die Zutat bleibt in der Datenbank
+            send(exchange, 200, ingredientController.archiveIngredient(id));
+        } else {
+            error(exchange, 405, "Methode nicht erlaubt!");
+        }
+    }
+
+    private void handleRecipes(HttpExchange exchange, String method, String path) throws IOException, SQLException {
+        String[] parts = path.split("/");
+
+        if (parts.length != 4) {
+            error(exchange, 404, "Adresse nicht gefunden!");
+            return;
+        }
+
+        UUID productId;
+        try {
+            productId = UUID.fromString(parts[3]);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Ungültige Produkt-ID!");
+        }
+
+        if (method.equals("GET")) {
+            send(exchange, 200, recipeController.getRecipe(productId));
+        } else if (method.equals("PUT")) {
+            RecipeDTO dto = read(exchange, RecipeDTO.class);
+            send(exchange, 200, recipeController.saveRecipe(productId, dto));
+        } else if (method.equals("DELETE")) {
+            recipeController.deleteRecipe(productId);
+            send(exchange, 200, Map.of("message", "Rezept gelöscht!"));
+        } else {
+            error(exchange, 405, "Methode nicht erlaubt!");
         }
     }
 
