@@ -1,6 +1,7 @@
 package at.gastroflow.backend.service;
 
 import at.gastroflow.backend.dao.IngredientDAO;
+import at.gastroflow.backend.dao.RecipeDAO;
 import at.gastroflow.backend.model.Ingredient;
 
 import java.math.BigDecimal;
@@ -11,6 +12,7 @@ import java.util.UUID;
 
 public class IngredientService {
     private final IngredientDAO ingredientDAO = new IngredientDAO();
+    private final RecipeDAO recipeDAO = new RecipeDAO();
 
     public List<Ingredient> getAllIngredients() throws SQLException {
         return ingredientDAO.findAll();
@@ -40,6 +42,7 @@ public class IngredientService {
             throw new IllegalArgumentException("Archivierte Zutaten können nicht bearbeitet werden!");
         }
         checkDuplicateName(ingredient);
+        checkUnitChange(savedIngredient, ingredient);
         ingredientDAO.update(ingredient);
     }
 
@@ -87,6 +90,14 @@ public class IngredientService {
         }
         if (ingredient.getMinStock() == null || ingredient.getMinStock().compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Ungültiger Mindestbestand!");
+        }
+    }
+
+    private void checkUnitChange(Ingredient savedIngredient, Ingredient ingredient) throws SQLException {
+        if (savedIngredient.getUnit() != ingredient.getUnit()
+                && recipeDAO.isIngredientUsed(ingredient.getId())) {
+            throw new IllegalStateException(
+                    "Die Einheit kann nicht geändert werden, weil die Zutat in einem Rezept verwendet wird!");
         }
     }
 
