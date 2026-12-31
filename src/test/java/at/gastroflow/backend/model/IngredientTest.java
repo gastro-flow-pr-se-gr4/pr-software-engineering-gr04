@@ -1,3 +1,4 @@
+
 package at.gastroflow.backend.model;
 
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ public class IngredientTest {
         assertFalse(ingredient.isArchived());
         assertEquals("Tomaten", ingredient.getName());
         assertEquals("Gemüse", ingredient.getCategory());
-        assertEquals(IngredientUnit.KG, ingredient.getUnit());
+        assertEquals    (IngredientUnit.KG, ingredient.getUnit());
         assertEquals(new BigDecimal("5.5"), ingredient.getStock());
         assertEquals(new BigDecimal("2"), ingredient.getMinStock());
     }

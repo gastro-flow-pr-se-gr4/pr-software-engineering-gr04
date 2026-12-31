@@ -13,7 +13,7 @@ public class Ingredient extends BaseEntity {
     private boolean archived;
     private LocalDateTime updatedAt;
 
-    //Neue Zutat erstellen
+    
     public Ingredient(String name, String category, IngredientUnit unit, BigDecimal stock, BigDecimal minStock) {
         super();
         this.name = name;
@@ -25,7 +25,7 @@ public class Ingredient extends BaseEntity {
         this.updatedAt = LocalDateTime.now();
     }
 
-    //Zutat aus Datenbank laden
+    
     public Ingredient(UUID id, String name, String category, IngredientUnit unit, BigDecimal stock, BigDecimal minStock, boolean archived, LocalDateTime updatedAt) {
         super(id);
         this.name = name;
