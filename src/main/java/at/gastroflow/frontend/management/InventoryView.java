@@ -78,7 +78,8 @@ public class InventoryView {
                 Ui.header(
                         "Bestand & Lager",
                         "Zutaten, Lagerbestände und Warnungen",
-                        Ui.secondary("Aktualisieren", this::loadIngredients)
+                        Ui.secondary("Aktualisieren", this::loadIngredients),
+                        Ui.primary("+ Zutat", this::addIngredient)
                 ),
 
                 Ui.cards(
@@ -136,7 +137,8 @@ public class InventoryView {
                         Ui.cell("BESTAND", 100),
                         Ui.cell("MINDESTBEST.", 100),
                         Ui.cell("STATUS", 110),
-                        Ui.cell("AKTUALISIERT", 90)
+                        Ui.cell("AKTUALISIERT", 90),
+                        Ui.cell("AKTIONEN", 190)
                 ),
                 rows
         );
@@ -180,8 +182,63 @@ public class InventoryView {
                 Ui.cell(Quantity.format(ingredient.stock) + unit, 100),
                 Ui.cell(Quantity.format(ingredient.minStock) + unit, 100),
                 Ui.cellBox(statusBadge(ingredient), 110),
-                Ui.cell(ingredient.updatedAt.format(Ui.DATE), 90)
+                Ui.cell(ingredient.updatedAt.format(Ui.DATE), 90),
+                Ui.cellBox(actions(ingredient), 190)
         );
+    }
+
+    private Node actions(IngredientDTO ingredient) {
+        if (ingredient.archived) {
+            return Ui.small("Wiederherstellen", () -> restoreIngredient(ingredient));
+        }
+        return new HBox(
+                8,
+                Ui.small("Bearbeiten", () -> editIngredient(ingredient)),
+                Ui.small("Archivieren", () -> archiveIngredient(ingredient))
+        );
+    }
+
+    private void addIngredient() {
+        openDialog(null);
+    }
+
+    private void editIngredient(IngredientDTO ingredient) {
+        try {
+            openDialog(ingredientClient.getIngredient(ingredient.id));
+        } catch (Exception e) {
+            Ui.error(Ui.errorText(e));
+        }
+    }
+
+    private void openDialog(IngredientDTO ingredient) {
+        List<String> categories = getCategories();
+        categories.remove(ALL_CATEGORIES);
+
+        if (new IngredientDialog(ingredient, categories).show()) {
+            loadIngredients();
+        }
+    }
+
+    private void archiveIngredient(IngredientDTO ingredient) {
+        if (!Ui.confirm("Möchtest du „" + ingredient.name + "“ archivieren?", "Archivieren")) {
+            return;
+        }
+
+        try {
+            ingredientClient.archiveIngredient(ingredient.id);
+            loadIngredients();
+        } catch (Exception e) {
+            Ui.error(Ui.errorText(e));
+        }
+    }
+
+    private void restoreIngredient(IngredientDTO ingredient) {
+        try {
+            ingredientClient.restoreIngredient(ingredient.id);
+            loadIngredients();
+        } catch (Exception e) {
+            Ui.error(Ui.errorText(e));
+        }
     }
 
     private Label statusBadge(IngredientDTO ingredient) {
