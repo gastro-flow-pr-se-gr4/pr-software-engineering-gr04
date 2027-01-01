@@ -1,6 +1,9 @@
 package at.gastroflow.backend.service;
 
+import at.gastroflow.backend.dao.IngredientDAO;
 import at.gastroflow.backend.dao.OrderDAO;
+import at.gastroflow.backend.dao.ProductDAO;
+import at.gastroflow.backend.dao.RecipeDAO;
 import at.gastroflow.backend.model.Order;
 import at.gastroflow.backend.model.OrderItem;
 import at.gastroflow.backend.model.OrderStatus;
@@ -26,6 +29,9 @@ public class OrderStatusTest {
     public void setUp() throws SQLException {
         orderDAO = new OrderDAO();
         orderDAO.createTables();
+        new ProductDAO().createTables();
+        new IngredientDAO().createTables();
+        new RecipeDAO().createTables();
         orderService = new OrderService();
 
         List<OrderItem> items = new ArrayList<>();

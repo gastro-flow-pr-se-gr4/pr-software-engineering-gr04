@@ -5,6 +5,7 @@ import at.gastroflow.backend.model.Ingredient;
 import at.gastroflow.backend.model.IngredientUnit;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.sql.*;
 import java.time.LocalDateTime;
@@ -113,6 +114,45 @@ public class IngredientDAO {
             preparedStatement.setObject(1, id);
             preparedStatement.executeUpdate();
         }
+    }
+
+    public List<Ingredient> reduceStock(Connection connection, UUID orderId) throws SQLException {
+        List<Ingredient> ingredients = new ArrayList<>();
+        String sql = "SELECT r.ingredient_id, SUM(r.amount * o.quantity) AS needed " +
+                "FROM order_items o JOIN recipe_items r ON r.product_id = o.product_id " +
+                "WHERE o.order_id = ? GROUP BY r.ingredient_id ORDER BY r.ingredient_id";
+
+        try (PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+            preparedStatement.setObject(1, orderId);
+
+            try (ResultSet result = preparedStatement.executeQuery()) {
+                while (result.next()) {
+                    ingredients.add(reduceIngredient(connection,
+                            result.getObject("ingredient_id", UUID.class),
+                            result.getBigDecimal("needed")));
+                }
+            }
+        }
+        return ingredients;
+    }
+
+    private Ingredient reduceIngredient(Connection connection, UUID id, BigDecimal needed) throws SQLException {
+        String sql = "UPDATE ingredients SET stock = stock - ?, updated_at = ? " +
+                "WHERE id = ? AND stock >= ? RETURNING *";
+
+        try (PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+            preparedStatement.setBigDecimal(1, needed);
+            preparedStatement.setObject(2, LocalDateTime.now());
+            preparedStatement.setObject(3, id);
+            preparedStatement.setBigDecimal(4, needed);
+
+            try (ResultSet result = preparedStatement.executeQuery()) {
+                if (result.next()) {
+                    return readIngredient(result);
+                }
+            }
+        }
+        throw new IllegalStateException("Nicht genug " + findById(id).getName() + " im Lager!");
     }
 
     private Ingredient readIngredient(ResultSet result) throws SQLException {
