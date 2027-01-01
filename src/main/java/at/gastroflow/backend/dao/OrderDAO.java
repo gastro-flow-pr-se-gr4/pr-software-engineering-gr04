@@ -1,6 +1,7 @@
 package at.gastroflow.backend.dao;
 
 import at.gastroflow.backend.database.DatabaseConnection;
+import at.gastroflow.backend.model.Ingredient;
 import at.gastroflow.backend.model.Order;
 import at.gastroflow.backend.model.OrderItem;
 import at.gastroflow.backend.model.OrderStatus;
@@ -15,6 +16,8 @@ import java.util.List;
 import java.util.UUID;
 
 public class OrderDAO {
+
+    private final IngredientDAO ingredientDAO = new IngredientDAO();
 
     public void createTables() throws SQLException {
         try (InputStream input = OrderDAO.class.getResourceAsStream("/db/orders.sql")) {
@@ -130,7 +133,7 @@ public class OrderDAO {
         return null;
     }
 
-    public void save(Order order) throws SQLException {
+    public List<Ingredient> save(Order order) throws SQLException {
 
         String sql = "INSERT INTO orders (id, table_number, waiter, created_at, guests, status, paid_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING number";
 
@@ -155,10 +158,12 @@ public class OrderDAO {
                 }
 
                 saveItems(connection, order);
+                List<Ingredient> ingredients = ingredientDAO.reduceStock(connection, order.getId());
 
                 connection.commit();
+                return ingredients;
 
-            } catch (SQLException e) {
+            } catch (SQLException | IllegalStateException e) {
                 connection.rollback();
                 throw e;
             }

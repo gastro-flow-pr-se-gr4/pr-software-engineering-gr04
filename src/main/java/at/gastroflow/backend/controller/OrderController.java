@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import at.gastroflow.backend.dto.OrderDTO;
 import at.gastroflow.backend.mapper.OrderMapper;
+import at.gastroflow.backend.model.Ingredient;
 import at.gastroflow.backend.model.Order;
 import at.gastroflow.backend.model.OrderStatus;
 import at.gastroflow.backend.service.OrderService;
@@ -63,9 +64,26 @@ public class OrderController {
             throw new IllegalArgumentException("Bestellung fehlt!");
         }
         Order order = orderMapper.toModel(dto);
-        orderService.save(order);
+        List<Ingredient> lowStock = orderService.save(order);
 
-        return orderMapper.toDTO(order);
+        OrderDTO savedOrder = orderMapper.toDTO(order);
+        savedOrder.setWarnings(createWarnings(lowStock));
+        return savedOrder;
+    }
+
+    private List<String> createWarnings(List<Ingredient> lowStock) {
+        List<String> warnings = new ArrayList<>();
+
+        for (Ingredient ingredient : lowStock) {
+            warnings.add(ingredient.getName()
+                    + ": nur noch " + formatAmount(ingredient.getStock()) + " " + ingredient.getUnit()
+                    + " (Mindestbestand " + formatAmount(ingredient.getMinStock()) + " " + ingredient.getUnit() + ")");
+        }
+        return warnings;
+    }
+
+    private String formatAmount(BigDecimal amount) {
+        return amount.stripTrailingZeros().toPlainString().replace(".", ",");
     }
 
     public List<OrderDTO> getUnpaidOrders(int tableNumber) throws SQLException {
