@@ -154,7 +154,7 @@ public class MenuView {
                         Ui.cell("PREIS", 72),
                         Ui.cell("PORTIONEN", 82),
                         Ui.cell("AKTIV", 70),
-                        Ui.cell("", 170)
+                        Ui.cell("", 230)
                 ),
 
                 rows
@@ -205,11 +205,15 @@ public class MenuView {
             }
 
             Button editButton = new Button("Bearbeiten");
-            editButton.getStyleClass().add("secondary-button");
+            editButton.getStyleClass().add("small-button");
             editButton.setOnAction(event -> editProduct(product));
 
+            Button recipeButton = new Button("Rezept");
+            recipeButton.getStyleClass().add("small-button");
+            recipeButton.setOnAction(event -> new RecipeDialog(product).show());
+
             Button deleteButton = new Button("Löschen");
-            deleteButton.getStyleClass().add("secondary-button");
+            deleteButton.getStyleClass().add("small-button");
             deleteButton.setOnAction(event -> deleteProduct(product));
 
             HBox row = new HBox(8,
@@ -218,6 +222,7 @@ public class MenuView {
                     Ui.cell(product.getPrice() + " €", 72),
                     Ui.cell("–", 82),
                     Ui.cell(status, 70),
+                    recipeButton,
                     editButton,
                     deleteButton
             );

@@ -19,6 +19,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
+import java.net.ConnectException;
+import java.net.http.HttpTimeoutException;
 import java.text.NumberFormat;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -250,6 +252,19 @@ public final class Ui {
 
     public static void error(String text) {
         show(Alert.AlertType.WARNING, "Hinweis", text);
+    }
+
+    public static String errorText(Exception e) {
+        if (e instanceof ConnectException) {
+            return "Das Backend ist nicht erreichbar.";
+        }
+        if (e instanceof HttpTimeoutException) {
+            return "Der Server antwortet nicht rechtzeitig.";
+        }
+        if (e.getMessage() == null || e.getMessage().isBlank()) {
+            return "Ein unbekannter Fehler ist aufgetreten.";
+        }
+        return e.getMessage();
     }
 
     public static void info(String text) {
