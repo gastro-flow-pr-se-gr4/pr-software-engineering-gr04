@@ -4,6 +4,7 @@ import at.gastroflow.backend.model.OrderStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,6 +20,7 @@ public class OrderDTO {
     private LocalDateTime paidAt;
     private List<OrderItemDTO> items;
     private BigDecimal total;
+    private List<String> warnings = new ArrayList<>();
 
     public OrderDTO() {
     }
@@ -73,6 +75,14 @@ public class OrderDTO {
 
     public List<OrderItemDTO> getItems() {
         return items;
+    }
+
+    public List<String> getWarnings() {
+        return warnings;
+    }
+
+    public void setWarnings(List<String> warnings) {
+        this.warnings = warnings;
     }
 
     public BigDecimal getTotal() {
