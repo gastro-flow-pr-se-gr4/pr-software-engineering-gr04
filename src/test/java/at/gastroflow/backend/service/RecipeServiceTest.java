@@ -52,6 +52,11 @@ public class RecipeServiceTest {
         return new Recipe(product.getId(), List.of(new RecipeItem(ingredientId, new BigDecimal(amount))));
     }
 
+    private Ingredient changeFlour(IngredientUnit unit, String stock) {
+        return new Ingredient(flour.getId(), flour.getName(), flour.getCategory(), unit,
+                new BigDecimal(stock), flour.getMinStock(), false, flour.getUpdatedAt());
+    }
+
     private void assertInvalid(Recipe invalid) {
         assertThrows(IllegalArgumentException.class, () -> recipeService.checkRecipe(invalid));
     }
@@ -98,6 +103,34 @@ public class RecipeServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> recipeService.saveRecipe(createRecipe(flour.getId(), "1")));
         assertEquals(1, recipeService.getRecipe(product.getId()).getItems().size());
+    }
+
+    @Test
+    public void testUnitIsLockedWhileUsedInRecipe() throws SQLException {
+        recipeService.saveRecipe(createRecipe(flour.getId(), "0.25"));
+
+        assertThrows(IllegalStateException.class,
+                () -> ingredientService.updateIngredient(changeFlour(IngredientUnit.G, "10")));
+        assertEquals(IngredientUnit.KG, ingredientService.getIngredientById(flour.getId()).getUnit());
+    }
+
+    @Test
+    public void testOtherValuesCanChangeWhileUsedInRecipe() throws SQLException {
+        recipeService.saveRecipe(createRecipe(flour.getId(), "0.25"));
+
+        ingredientService.updateIngredient(changeFlour(IngredientUnit.KG, "7"));
+
+        assertEquals(new BigDecimal("7"), ingredientService.getIngredientById(flour.getId()).getStock());
+    }
+
+    @Test
+    public void testUnitCanChangeWithoutRecipe() throws SQLException {
+        recipeService.saveRecipe(createRecipe(flour.getId(), "0.25"));
+        recipeService.deleteRecipe(product.getId());
+
+        ingredientService.updateIngredient(changeFlour(IngredientUnit.G, "10000"));
+
+        assertEquals(IngredientUnit.G, ingredientService.getIngredientById(flour.getId()).getUnit());
     }
 
     @Test
