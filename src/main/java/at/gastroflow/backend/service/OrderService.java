@@ -1,6 +1,7 @@
 package at.gastroflow.backend.service;
 
 import at.gastroflow.backend.dao.OrderDAO;
+import at.gastroflow.backend.model.Ingredient;
 import at.gastroflow.backend.model.Order;
 import at.gastroflow.backend.model.OrderItem;
 import at.gastroflow.backend.model.OrderStatus;
@@ -163,7 +164,7 @@ public class OrderService {
         orderDAO.update(order);
     }
 
-    public void save(Order order) throws SQLException {
+    public List<Ingredient> save(Order order) throws SQLException {
         checkOrder(order);
 
         Order existingOrder = orderDAO.findById(order.getId());
@@ -172,7 +173,18 @@ public class OrderService {
             throw new IllegalStateException("Bestellung wurde bereits gespeichert!");
         }
         checkProducts(order);
-        orderDAO.save(order);
+        return findLowStock(orderDAO.save(order));
+    }
+
+    private List<Ingredient> findLowStock(List<Ingredient> ingredients) {
+        List<Ingredient> lowStock = new ArrayList<>();
+
+        for (Ingredient ingredient : ingredients) {
+            if (ingredient.getStock().compareTo(ingredient.getMinStock()) < 0) {
+                lowStock.add(ingredient);
+            }
+        }
+        return lowStock;
     }
 
     private void checkProducts(Order order) throws SQLException {
