@@ -568,7 +568,7 @@ public class ServiceController {
         try {
             OrderDTO dto = draft.toRequest("Service", 1);
 
-            OrderClient.create(dto);
+            OrderDTO savedOrder = OrderClient.create(dto);
 
             draft.markSent();
 
@@ -577,6 +577,11 @@ public class ServiceController {
 
             showTables();
             refresh();
+
+            if (!savedOrder.getWarnings().isEmpty()) {
+                warning("Bestellung gesendet. Der Bestand wird knapp:\n\n"
+                        + String.join("\n", savedOrder.getWarnings()));
+            }
 
         } catch (IllegalStateException e) {
             showSendError(e.getMessage());
